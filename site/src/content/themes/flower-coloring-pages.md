@@ -39,7 +39,7 @@ keywords:
   - flower wreath coloring page
 faqs:
   - question: What ages are these flower coloring pages for?
-    answer: They are grouped by age, ages 3 to 8. Match the lines, not the birthday. Ages 3–4 are one big flower; ages 4–5 add a stem, leaves, or a small bunch; ages 5–6 are a small scene that fills the page; ages 6–8 are the flower market stall and the cottage flower garden.
+    answer: They are grouped by age, ages 3 to 8. Match the lines, not the birthday. Ages 3–4 are one flower; ages 4–5 are a bunch or a few stems; ages 5–6 are a small scene that fills the page; ages 6–8 are the flower market stall and the cottage flower garden.
   - question: Which file should I print?
     answer: Letter paper if that's what's in the printer. A4 if the pack says A4. Same drawing either way.
   - question: Can a classroom print the whole set?

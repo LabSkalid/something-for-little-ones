@@ -1,0 +1,52 @@
+---
+description: How to add coloring themes, ages, URLs, and drawings without mixing hubs or flattening quality
+alwaysApply: true
+---
+
+# Coloring site — contract
+
+Site: somethingforlittleones.com. English pages. Operator speaks Russian. Paid PNG/PDF live in `site/public/print/<theme>/`. Never delete them.
+
+## Do this before drawing anything
+
+1. List existing themes and sheet titles (`site/src/content/themes/`, `site/src/content/sheets/`). If Spring/Fall/Garden/Animals already has that subject, do not draw a twin. Either skip it or give a clearly different composition **and** a different title (not the same “Sunflower Coloring Page”).
+2. One theme URL per hub: `/<theme-id>/`. One sheet URL: `/<theme-id>/<sheet-slug>/`. Theme id always ends with `-coloring-pages`. Do not invent `/rose-coloring-pages/` when roses belong on the flower hub.
+3. Count sheets per age **after** the planned set. If the hub title says ages 3–8, each of 3–4, 4–5, 5–6, 6–8 needs a comparable grid (same order of magnitude). An empty or two-page band means either draw that band or drop it from the claim. Do not ship and shrug.
+4. Write a YAML brief (`factory/briefs/`). **One produce run = one age.** Mixed ages in one YAML reuse one `style:` and flatten the older pages. Put 3–4, 4–5, 5–6, 6–8 in separate files that share the same `slug:`.
+5. Preview **one** page against a gold file of the **same age** (open both PNGs). If it is emptier, generic, or the wrong density, fix the **brief prompt**, not `factory/scripts/draw-prompts.json`. Then produce the rest.
+6. After produce: look at every new PNG. Redraw only the bad slugs. Upload `print/<theme>` to R2. Rebuild collection pins. Deploy is separate — markdown is not live until deploy.
+
+## Ages (what is on the paper)
+
+Match the drawing, not the birthday. Factory table:
+
+| Age | What to draw | Gold file (open this before produce) |
+| --- | --- | --- |
+| 2–3 | One huge object, almost no parts | `first-animal-coloring-pages` / `big-shape-coloring-pages` |
+| 3–4 | One subject, large, white around it | `animal-coloring-pages/cute-fox.png`, `flower-coloring-pages/rose.png` |
+| 4–5 | One subject plus 2–3 props, **or** a small bunch (several of the same thing). Still no room, no garden scene | `garden-coloring-pages/watering-can.png`, `flower-coloring-pages/rose-bouquet.png` |
+| 5–6 | Page is **full**. Many closed regions, a simple backdrop, patterns. Like a small scene, not two objects on white | `ocean-scene-coloring-pages/coral-reef.png`, `spring-coloring-pages/flowering-window.png` |
+| 6–8 | Fuller setting: stall, cottage, path, room. Busier than 5–6, outlines still thick | `woodland-animal-coloring-pages/woodland-fox.png`, `spring-coloring-pages/secret-spring-garden.png` |
+
+A single flower with stem and two leaves is **3–4**, even if the prompt asked for “five regions”. A bunch (three tulips, two sunflowers, three lavender spikes, a branch of blossoms) is **4–5**. A garden bed / wreath / window box filling the page is **5–6**.
+
+Do not “fix” a too-simple 5–6 drawing by leaving it at 5–6. Either redraw at real 5–6 density or move the **age field** to match the lines. Do not delete the file.
+
+## What you must not do
+
+- Do not edit `factory/src/draw-prompts.ts` or `factory/scripts/draw-prompts.json` unless the user explicitly asks to change the factory-wide age budget. Theme-specific density goes in the YAML `style:` and each idea `prompt:`.
+- Do not produce a second window-with-flowers, flower shop, spring cottage, or extra sunflower that competes with Fall’s / Spring’s existing page unless the user names that overlap and still wants it.
+- Do not hide paid art (remove markdown but keep PNG). If it was drawn, it has a live sheet.
+- Do not featuredSheet a twin from another hub onto a new hub (two cards, one drawing, messy SEO). Keep each drawing on its home hub.
+- Do not put “not a spring page” / “not the woodland set” in every sheet description. Description = what is visible. Disambiguation belongs in the theme FAQ or related links, and only when a parent would actually mix the two sets (princess vs movie, spring vs Easter).
+- Do not run `produce` on slugs that already exist if you only meant to change age — edit the markdown `age:` / `description:` only.
+
+## Titles and copy
+
+- Searchable: `Rose Coloring Page`, `Sunflower Patch Coloring Page`. Not `Pretty Garden Rose`.
+- Two pages on the site must not share the same title. Fall sunflower is `Fall Sunflower Coloring Page`; the flower hub keeps `Sunflower Coloring Page`.
+- Sheet `description`: one short sentence of what is drawn. Age phrase optional. No AI inventory of what the picture is not.
+
+## When the user is angry about quality
+
+Stop producing. Open a gold PNG of that age next to the new PNG. Say what is missing (empty page, generic five-petal blob, hairline, extra bees). Change only the brief. One preview. Then continue.

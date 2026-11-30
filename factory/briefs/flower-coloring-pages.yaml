@@ -72,17 +72,17 @@ ideas:
     title: Poppy Coloring Page
     prompt: One large poppy with four huge crinkled petals around a round center, a thick stem, two broad leaves, and one closed round bud on a short side stem. At least five separate closed regions. Empty white background. No field, no insects.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a poppy with a stem, two leaves, and one bud.
-    description: A poppy with a stem, two leaves, and one bud, for about ages 4 to 5.
+    description: A poppy with a stem, two leaves, and one bud, for about ages 3 to 4.
     parentNote: The four petals are the big job. Then the center. The bud and leaves are extra.
   - slug: peony
     title: Peony Coloring Page
     prompt: One large peony with five or six huge ruffled petals around a round center, a thick stem, and two big leaves. Petals stay large closed shapes, not dozens of tiny folds. Empty white background. No vase, no extra blooms.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a peony with a stem and two leaves.
-    description: A peony with a stem and two leaves, for about ages 4 to 5.
+    description: A peony with a stem and two leaves, for about ages 3 to 4.
     parentNote: Color the big outer petals first, then the center. The leaves can be a second color.
   - slug: lavender
     title: Lavender Coloring Page
@@ -96,33 +96,33 @@ ideas:
     title: Hibiscus Coloring Page
     prompt: One large hibiscus facing the viewer. Five wide petals, a thick center column with a few large simple shapes at the tip, two big leaves, and a short stem. Each petal is its own closed shape. Empty white background.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a hibiscus with five petals, a center column, and two leaves.
-    description: A hibiscus with five petals, a center column, and two leaves, for about ages 4 to 5.
+    description: A hibiscus with five petals, a center column, and two leaves, for about ages 3 to 4.
     parentNote: Color the five petals first. The center column is one extra shape. Then the leaves.
   - slug: daffodil
     title: Daffodil Coloring Page
     prompt: One large daffodil. Six wide outer petals around a short trumpet in the middle, a thick stem, and two long leaves. The trumpet is a few large closed shapes, not tiny ruffles. Empty white background. No pot, no extra flowers.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a daffodil with a trumpet center, a stem, and two long leaves.
-    description: A daffodil with a trumpet center, a stem, and two long leaves, for about ages 4 to 5.
+    description: A daffodil with a trumpet center, a stem, and two long leaves, for about ages 3 to 4.
     parentNote: Color the six outer petals, then the trumpet. The long leaves are the last job.
   - slug: pansy
     title: Pansy Coloring Page
     prompt: One large pansy facing the viewer. Five big rounded petals. A simple round face-like center made of three or four large closed shapes, not tiny whisker lines. A short stem and two leaves. Empty white background.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a pansy with five petals, a short stem, and two leaves.
-    description: A pansy with five petals, a short stem, and two leaves, for about ages 4 to 5.
+    description: A pansy with five petals, a short stem, and two leaves, for about ages 3 to 4.
     parentNote: The five petals are the main shapes. The center can be a second color. Then the leaves.
   - slug: lotus
     title: Lotus Coloring Page
     prompt: One large lotus flower with about eight big pointed petals around a round seed-pod center. Two large simple lily pads beside it. Empty white background. No pond, no frogs, no extra plants, no water ripples.
     difficulty: medium
-    age: "4-5"
+    age: "3-4"
     alt: Line drawing of a lotus flower with two lily pads.
-    description: A lotus flower with two lily pads, for about ages 4 to 5.
+    description: A lotus flower with two lily pads, for about ages 3 to 4.
     parentNote: Color the petals first, then the round center. Each lily pad is one big shape.
   - slug: rose-bouquet
     title: Rose Bouquet Coloring Page
