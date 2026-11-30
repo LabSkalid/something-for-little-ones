@@ -74,6 +74,11 @@ export const HUB_THEME_LEDE: Record<string, { tagline: string; description: stri
     description:
       'Dinosaur scene coloring pages for ages 5 to 6. Patterns and outdoor scenes, not the five huge dinos for ages 3–4.',
   },
+  'flower-coloring-pages': {
+    tagline: 'Roses, sunflowers, daisies, and garden scenes, sorted by age, ages 3 to 8.',
+    description:
+      'Flower coloring pages for ages 3 to 8. One big flower for younger kids, a bunch in the middle, then garden scenes, a market stall, and a cottage garden.',
+  },
 };
 
 export function ledeLooksLikeCatalog(tagline: string, description: string): boolean {
@@ -117,6 +122,11 @@ export const HUB_THEME_BODIES: Record<string, string> = {
   'dinosaur-scene-coloring-pages': [
     'These pages are drawn for about ages 5 to 6. Dinosaurs with spots, patterns, and small outdoor scenes.',
     'For one smiling dino with thick lines, open [Dinosaur Coloring Pages](/dinosaur-coloring-pages/) (ages 3–4).',
+    FOOTER,
+  ].join('\n\n'),
+  'flower-coloring-pages': [
+    'Pages are sorted by age (ages 3 to 8). Match the lines to your child, not only the birthday.',
+    'Garden tools and watering cans are in [Garden Coloring Pages](/garden-coloring-pages/). Rain and mixed spring pictures are in [Spring Coloring Pages](/spring-coloring-pages/). Fall has its own sunflower page.',
     FOOTER,
   ].join('\n\n'),
 };

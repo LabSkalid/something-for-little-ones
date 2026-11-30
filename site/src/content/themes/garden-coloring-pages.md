@@ -8,6 +8,7 @@ order: 1
 accent: "#1D7AD6"
 ink: "#241C18"
 related:
+  - flower-coloring-pages
   - spring-coloring-pages
   - simple-vehicle-coloring-pages
   - big-shape-coloring-pages

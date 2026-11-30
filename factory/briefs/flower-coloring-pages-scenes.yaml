@@ -1,0 +1,123 @@
+slug: flower-coloring-pages
+title: Flower Coloring Pages
+tagline: Roses, sunflowers, daisies, and more, sorted by age, ages 3 to 8.
+description: Flower coloring pages for ages 3 to 8. Single flowers for younger kids, garden scenes and patterns for ages 5 to 8.
+kind: evergreen
+ageBand: "5-6"
+order: 3
+accent: "#C45A7A"
+ink: "#2C1822"
+keywords:
+  - flower coloring pages
+related:
+  - garden-coloring-pages
+  - spring-coloring-pages
+  - fall-coloring-pages
+audience: parents of children ages 5 to 8
+style: Coloring-book scene with patterns and many closed regions, more than a single flower on white. Bold closed black outlines that stay easy to see when printed, not hairline engraving. Fill most of the page. Pure white background, no shading, no gray, no text, no bees, no butterflies, no people.
+# Live sheets already on the site: rose-garden, sunflower-patch, daisy-patch, tulip-bed,
+# cherry-blossom-tree, hydrangea-bush, lily-pond, flower-wreath, poppy-field,
+# flower-window-box, flower-market, cottage-flower-garden.
+# Do not add botanical-garden-path (drawing never saved). Do not add a second window,
+# shop, cottage, or cherry-tree idea. Produce skips existing .md; extra ideas would spend money.
+ideas:
+  - slug: rose-garden
+    title: Rose Garden Coloring Page
+    prompt: A small rose garden filling the page. A round arch covered in climbing roses, six or seven open roses with overlapping petals, many leaves, two rose bushes at the sides, a simple stone path of large pavers, and a low garden edge. Each petal and leaf is a closed crayon-sized shape. Repeating rose blooms as a pattern. No house, no people, no insects.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of a rose arch, several rose bushes, leaves, and a stone path.
+    description: A rose garden with an arch, bushes, and a path, for about ages 5 to 6.
+    parentNote: Color the roses first, one bloom at a time. The path stones can be two alternating colors.
+  - slug: sunflower-patch
+    title: Sunflower Patch Coloring Page
+    prompt: A sunflower patch filling the page. Five sunflowers of different heights, each with a round center disk and a ring of large petals. A low wooden fence of a few wide boards behind them, two or three clouds, and clumps of grass at the bottom. Centers may have a few large seed shapes, not tiny dots. No field stretching to the horizon, no people, no insects.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of five sunflowers, a low fence, clouds, and grass.
+    description: A sunflower patch with a fence and clouds, for about ages 5 to 6.
+    parentNote: Color the petals on one sunflower, then the next. The fence boards are a repeating stripe.
+  - slug: daisy-patch
+    title: Daisy Patch Coloring Page
+    prompt: A daisy patch filling the page. About eight large daisies with round centers and long petals, mixed with leaves and tufts of grass. A simple wicker basket of wide bands sitting to one side, holding two extra daisies. Each petal is its own closed shape. No meadow to the horizon, no insects, no people.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of many daisies, grass, leaves, and a basket.
+    description: A daisy patch with a basket and lots of petals, for about ages 5 to 6.
+    parentNote: Pick one daisy and finish its petals. The basket bands can wait.
+  - slug: tulip-bed
+    title: Tulip Bed Coloring Page
+    prompt: A garden bed of tulips filling the page. Two rows of tulips, about eight cups in all, each with three or four petal shapes, long leaves, a simple rectangular bed edge, and two clouds. A watering can sits at one corner. No house, no people, no insects.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of two rows of tulips in a garden bed with a watering can and clouds.
+    description: A tulip bed with two rows of flowers and a watering can, for about ages 5 to 6.
+    parentNote: Each tulip cup can be its own color. The bed edge is one long shape after the flowers.
+  - slug: cherry-blossom-tree
+    title: Cherry Blossom Tree Coloring Page
+    prompt: One cherry blossom tree filling the page. A short trunk with a few large branches, many five-petal blossoms covering the canopy, a few closed buds, and several large falling petals in the air. Grass and two clumps of small flowers at the base. Each blossom is five round petals around a small center. No house, no people, no birds.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of a cherry blossom tree with many blossoms and falling petals.
+    description: A cherry blossom tree with a full canopy and falling petals, for about ages 5 to 6.
+    parentNote: Color the blossoms in groups. Falling petals can be one color. The trunk last.
+  - slug: hydrangea-bush
+    title: Hydrangea Coloring Page
+    prompt: A hydrangea bush filling the page. Three large round flower heads. Each head is a cluster of about eight to twelve big round florets, each floret a closed crayon-sized circle, not tiny dots. Broad leaves, a short woody stem, and a simple garden path of large stones in front. No house, no people, no insects.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of a hydrangea bush with three clustered flower heads, leaves, and a stone path.
+    description: A hydrangea bush with clustered flower heads and a path, for about ages 5 to 6.
+    parentNote: Color the round florets in each head. Alternate two colors. Leaves after the blooms.
+  - slug: lily-pond
+    title: Lily Pond Coloring Page
+    prompt: A lily pond filling the page. Three open lilies with pointed petals and simple stamens, four large lily pads with a few vein lines, a seed-pod lotus center on one bloom, two reed clumps, and a simple pond outline of large stones. No frogs, no fish, no people.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of lilies, lily pads, reeds, and a stone pond edge.
+    description: A lily pond with pads, reeds, and stones, for about ages 5 to 6.
+    parentNote: Color each lily, then the pads. The pond stones can be two colors around the edge.
+  - slug: flower-wreath
+    title: Flower Wreath Coloring Page
+    prompt: "A round flower wreath filling the page. A circle of mixed blooms a child can color as a pattern, roses, daisies, tulips, and leaves repeating around the ring. Each flower is a handful of large closed petals. The center of the wreath is empty white. No ribbon text, no people, no insects."
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of a round wreath of roses, daisies, tulips, and leaves.
+    description: A flower wreath of roses, daisies, and tulips, for about ages 5 to 6.
+    parentNote: Go around the ring and finish one flower at a time. Matching colors on matching flowers makes a pattern.
+  - slug: poppy-field
+    title: Poppy Field Coloring Page
+    prompt: A small poppy patch filling the page. Six poppies with four crinkled petals and round centers, several closed buds, ferny leaves, and tufts of grass. Two clouds. No horizon field, no insects, no people.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of several poppies, buds, leaves, grass, and clouds.
+    description: A poppy patch with buds, leaves, and grass, for about ages 5 to 6.
+    parentNote: Color the open poppies first. Buds and grass are extra after the petals.
+  - slug: flower-window-box
+    title: Flower Window Box Coloring Page
+    prompt: A window with a flower box filling the lower half. Simple curtains tied back, four window panes, a scalloped box packed with daisies, tulips, and small round flowers, plus leaves. Bushes on both sides of the box. Two small clouds. No room interior, no floor, no people.
+    difficulty: detailed
+    age: "5-6"
+    alt: Line drawing of a window, curtains, and a flower box packed with daisies and tulips.
+    description: A window box packed with daisies and tulips, for about ages 5 to 6.
+    parentNote: Color the flowers in the box first. The curtains and window panes are bigger shapes after.
+  - slug: flower-market
+    title: Flower Market Coloring Page
+    prompt: A flower market stall filling the page. A striped awning, a wooden counter, buckets and baskets holding roses, sunflowers, tulips, and daisies, a hanging sign with no letters, a crate of extra blooms, and a few pots on the ground. Many closed petal and leaf regions. No people, no prices, no words.
+    difficulty: detailed
+    age: "6-8"
+    alt: Line drawing of a flower stall with an awning, buckets of roses, sunflowers, tulips, and daisies.
+    description: A flower market stall with buckets of mixed blooms, for about ages 6 to 8.
+    parentNote: Pick one bucket and finish those flowers. The awning stripes are a repeating pattern.
+  - slug: cottage-flower-garden
+    title: Cottage Flower Garden Coloring Page
+    prompt: A cottage front with a flower garden filling the page. A small house with a door, two windows, and a thatched or tiled roof. Flower beds of roses, hollyhocks, and daisies along the path. A round arch with climbing flowers over the gate. A few stepping stones. Many leaves and blooms as closed shapes. No people, no cars, no text.
+    difficulty: detailed
+    age: "6-8"
+    alt: Line drawing of a cottage, a garden path, flower beds, and a flowering arch.
+    description: A cottage with flower beds and a garden arch, for about ages 6 to 8.
+    parentNote: Color the flower beds first. The cottage walls and roof are large leftover shapes.
+pins:
+  - id: set
+    title: Free Flower Coloring Pages
+    subtitle: Printable coloring pages for ages 3 to 8

@@ -773,5 +773,49 @@
         "puss-in-boots-standing"
       ]
     }
+  ],
+  "flower-coloring-pages": [
+    {
+      "filename": "flower-coloring-pages-collection-1.png",
+      "slugs": [
+        "rose",
+        "sunflower",
+        "daisy",
+        "tulip",
+        "cherry-blossom",
+        "lily",
+        "poppy",
+        "peony",
+        "lavender"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-collection-2.png",
+      "slugs": [
+        "hibiscus",
+        "daffodil",
+        "pansy",
+        "lotus",
+        "rose-bouquet",
+        "cherry-blossom-branch",
+        "orchid",
+        "tulip-bunch",
+        "sunflower-pair"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-collection-3.png",
+      "slugs": [
+        "rose-garden",
+        "sunflower-patch",
+        "daisy-patch",
+        "tulip-bed",
+        "cherry-blossom-tree",
+        "hydrangea-bush",
+        "lily-pond",
+        "flower-wreath",
+        "poppy-field"
+      ]
+    }
   ]
 }

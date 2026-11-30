@@ -31,9 +31,9 @@ const grouped = ageBands.map((band) => ({
   hint:
     {
       '2-3': 'Huge shapes',
-      '3-4': 'Animals, dinosaurs, cars, princesses',
-      '4-5': 'Chunky animals, garden, vehicles',
-      '5-6': 'Patterns, ocean, dinosaur scenes',
+      '3-4': 'Animals, dinosaurs, cars, princesses, flowers',
+      '4-5': 'Chunky animals, garden, flowers, vehicles',
+      '5-6': 'Patterns, ocean, dinosaur scenes, flowers',
       '6-8': 'Town, farm, woodland, fairy tales',
     }[band.id] ?? band.label,
   // Single-age sets plus multi-age sets (e.g. rockets) that have pages for this band.
@@ -67,6 +67,7 @@ const subjectChoices: { id: string; title: string; hint: string; ids: string[] }
   },
   { id: 'rockets', title: 'Rockets', hint: 'Ages 2–8', ids: ['rocket-coloring-pages'] },
   { id: 'princesses', title: 'Princesses', hint: 'Ages 3–4', ids: ['princess-coloring-pages'] },
+  { id: 'flowers', title: 'Flowers', hint: 'Ages 3–8', ids: ['flower-coloring-pages'] },
   { id: 'garden', title: 'Garden', hint: 'Ages 4–5', ids: ['garden-coloring-pages'] },
   { id: 'ocean', title: 'Ocean', hint: 'Ages 5–6', ids: ['ocean-scene-coloring-pages'] },
   { id: 'town', title: 'Town', hint: 'Ages 6–8', ids: ['town-scene-coloring-pages'] },

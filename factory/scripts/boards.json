@@ -78,6 +78,13 @@
       "boardId": "1086000966335765992",
       "tier": 2,
       "weight": 1
+    },
+    {
+      "key": "flower",
+      "board": "flower",
+      "boardId": "",
+      "tier": 2,
+      "weight": 1
     }
   ]
 }

@@ -1,5 +1,5 @@
 ---
-title: "Sunflower Coloring Page"
+title: "Fall Sunflower Coloring Page"
 theme: fall-coloring-pages
 slug: sunflower
 description: "A sunflower with petals and a stem. The petals can all be one color. For about ages 4 to 5."
