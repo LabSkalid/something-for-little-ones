@@ -102,8 +102,8 @@ const jsonLd = {
         </div>
         <div>
           <div class="download-row">
-            <a class="btn" href={assets.letter} download={`${sheet.data.title} - US Letter.pdf`}>Download US Letter</a>
-            <a class="btn btn-ghost" href={assets.a4} download={`${sheet.data.title} - A4.pdf`}>Download A4</a>
+            <a class="btn" href={assets.letter} download={`${sheet.data.title} - US Letter.pdf`} data-coloring-download="letter" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download US Letter</a>
+            <a class="btn btn-ghost" href={assets.a4} download={`${sheet.data.title} - A4.pdf`} data-coloring-download="a4" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download A4</a>
           </div>
           {book && (
             <aside class="sheet-book">

@@ -189,6 +189,30 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           window.dataLayer.push({ event: eventName, book_id: params.book_id, book_place: params.book_place });
         }
       });
+      document.addEventListener('click', function (event) {
+        var node = event.target;
+        if (!node || !node.closest) return;
+        var link = node.closest('[data-coloring-download]');
+        if (!link) return;
+        var params = {
+          paper: link.getAttribute('data-coloring-download') || '',
+          theme: link.getAttribute('data-coloring-theme') || '',
+          sheet: link.getAttribute('data-coloring-sheet') || '',
+          link_url: link.href || '',
+        };
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'coloring_download', params);
+        } else {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: 'coloring_download',
+            paper: params.paper,
+            theme: params.theme,
+            sheet: params.sheet,
+            link_url: params.link_url,
+          });
+        }
+      });
     </script>
   </body>
 </html>
