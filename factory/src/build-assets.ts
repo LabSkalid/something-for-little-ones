@@ -7,6 +7,7 @@ import { readSite } from './brand.ts';
 import { footerHeight, stampSite, stripSiteFooter } from './footer.ts';
 import { pngToPdf } from './pdf.ts';
 import { writePinterestCopy } from './pin-copy.ts';
+import { loadKeywordFile, matchKeywords, sheetsForPin } from './pin-keywords.ts';
 import {
   type BundleOverlayColor,
   BUNDLE_OVERLAY_COLORS,
@@ -51,6 +52,8 @@ export type PinBuildOptions = {
   removeOld?: boolean;
   writeCopy?: boolean;
   keywords?: string;
+  /** Text file, one search phrase per line. Each pin keeps only the phrases that match its sheet names. */
+  keywordsFile?: string;
   /** Title-bar color on collection pins. Empty = theme accent. */
   accent?: string;
   /** Banner title. Empty = collection title from the theme. */
@@ -73,6 +76,8 @@ export type PinCopyOnlyOptions = {
   /** When false (default), only fill empty pin_title / pin_description. */
   overwrite?: boolean;
   keywords?: string;
+  /** Text file, one search phrase per line. Matched per pin from sheet titles and slugs. */
+  keywordsFile?: string;
 };
 
 type PinRow = {
@@ -199,6 +204,22 @@ function parseCsv(raw: string): string[][] {
     if (row.some((cell) => cell.length)) rows.push(row);
   }
   return rows;
+}
+
+async function keywordPool(file?: string) {
+  if (!file?.trim()) return [];
+  const pool = await loadKeywordFile(file.trim());
+  console.log(`keywords file: ${pool.length} phrases`);
+  return pool;
+}
+
+async function matchedKeywordLine(pool: string[], filename: string) {
+  if (!pool.length) return '';
+  const themeId = themeIdFromPinFilename(filename);
+  const sheets = await sheetsForPin(themeId, filename);
+  if (!sheets.length) return '';
+  const matched = matchKeywords(pool, sheets);
+  return matched.join(', ');
 }
 
 function hasPinCopy(row: Pick<PinRow, 'pinTitle' | 'pinDescription'>) {
@@ -466,18 +487,23 @@ export async function listThemePins(themeId: string) {
  * Write Pinterest titles/descriptions only. Does not create, rewrite, or delete pin PNGs.
  * Discovers PNGs on disk (including done/…) and adds missing pins.csv rows as needed.
  * Default: fill empty copy. Pass overwrite:true to replace existing texts.
+ * A keywords file updates the keywords column even when title and description already exist.
+ * Those texts stay unless overwrite is set.
  */
 export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
   const onlyTheme = options.theme || undefined;
   const mode: PinMode = options.mode ?? 'both';
   const overwrite = Boolean(options.overwrite);
   const keywords = (options.keywords ?? '').trim();
+  const keywordsFile = (options.keywordsFile ?? '').trim();
+  const pool = await keywordPool(keywordsFile);
   const selected = new Set((options.filenames ?? []).filter(Boolean));
 
   const manifest = await readManifest();
   const byName = new Map(manifest.map((row) => [row.filename, row]));
   const filenames = await listPinPngFilenames(onlyTheme);
-  const targets: PinRow[] = [];
+  const copyTargets: PinRow[] = [];
+  const keywordTouched = new Set<string>();
 
   const block = await readQueueBlock();
   for (const filename of filenames) {
@@ -499,36 +525,83 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
       byName.set(filename, row);
       console.log(`pin copy: new CSV row for ${filename}`);
     }
+
+    if (keywordsFile) {
+      const before = row.keywords ?? '';
+      const matched = await matchedKeywordLine(pool, row.filename);
+      if (matched) row.keywords = matched;
+      else if (!row.keywords && keywords) row.keywords = keywords;
+      if ((row.keywords ?? '') !== before) keywordTouched.add(row.filename);
+    }
+
     if (!overwrite && hasPinCopy(row)) continue;
-    targets.push(row);
+    copyTargets.push(row);
   }
 
-  if (!targets.length) {
+  const phrases = pool.length;
+  const keywordsUpdated = keywordTouched.size;
+
+  const finishKeywords = (texts: number, pinsUpdated: number) => {
     console.log(
-      overwrite
-        ? 'pin copy: nothing to write (no matching pin images)'
-        : 'pin copy: nothing to write (all matching pins already have text, or no images)',
+      `В файле ${phrases} фраз. Обновлено пинов: ${pinsUpdated}. Ключевики: ${keywordsUpdated}. Тексты: ${texts}.`,
     );
-    return { updated: 0, skipped: 0 };
+  };
+
+  if (!copyTargets.length && !keywordsUpdated) {
+    if (keywordsFile) finishKeywords(0, 0);
+    else {
+      console.log(
+        overwrite
+          ? 'pin copy: nothing to write (no matching pin images)'
+          : 'pin copy: nothing to write (all matching pins already have text, or no images)',
+      );
+    }
+    return { updated: 0, skipped: 0, phrases, keywordsUpdated: 0, pinsUpdated: 0 };
+  }
+
+  // Save keyword edits before any text model call so a later failure cannot drop them
+  // or replace pin_title / pin_description that were already written by hand.
+  if (keywordsUpdated) await writeManifest(manifest);
+
+  if (!copyTargets.length) {
+    finishKeywords(0, keywordsUpdated);
+    console.log(`manifest: ${path.join(pinRoot, 'pins.csv')}`);
+    return { updated: 0, skipped: 0, phrases, keywordsUpdated, pinsUpdated: keywordsUpdated };
+  }
+
+  if (!keywordsFile) {
+    for (const row of copyTargets) {
+      if (!row.keywords && keywords) row.keywords = keywords;
+    }
   }
 
   console.log(
-    `pin copy only: ${targets.length} pin(s), images untouched` +
+    `pin copy only: ${copyTargets.length} pin(s), images untouched` +
       (overwrite ? ', overwrite existing' : ', empty fields only'),
   );
 
   const copyInputs: Parameters<typeof writePinterestCopy>[0] = [];
-  for (const row of targets) {
+  for (const row of copyTargets) {
     const input = await buildCopyInputForRow(row);
     if (input) copyInputs.push(input);
   }
 
   const chunkSize = 12;
   const copyMap = new Map<string, { pinTitle: string; pinDescription: string }>();
-  for (let i = 0; i < copyInputs.length; i += chunkSize) {
-    const chunk = copyInputs.slice(i, i + chunkSize);
-    const part = await writePinterestCopy(chunk, keywords);
-    for (const [filename, value] of part) copyMap.set(filename, value);
+  const byKeywords = new Map<string, typeof copyInputs>();
+  for (const input of copyInputs) {
+    const row = copyTargets.find((item) => item.filename === input.filename);
+    const line = row?.keywords?.trim() || keywords;
+    const group = byKeywords.get(line) ?? [];
+    group.push(input);
+    byKeywords.set(line, group);
+  }
+  for (const [line, group] of byKeywords) {
+    for (let i = 0; i < group.length; i += chunkSize) {
+      const chunk = group.slice(i, i + chunkSize);
+      const part = await writePinterestCopy(chunk, line);
+      for (const [filename, value] of part) copyMap.set(filename, value);
+    }
   }
 
   let updated = 0;
@@ -537,14 +610,24 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
     if (!copy) continue;
     row.pinTitle = copy.pinTitle;
     row.pinDescription = copy.pinDescription;
-    if (keywords) row.keywords = keywords;
+    if (!row.keywords && keywords) row.keywords = keywords;
     updated += 1;
   }
 
+  const pinsUpdated = new Set(keywordTouched);
+  for (const filename of copyMap.keys()) pinsUpdated.add(filename);
+
   await writeManifest(manifest);
+  if (keywordsFile) finishKeywords(updated, pinsUpdated.size);
   console.log(`pin copy only done: ${updated} row(s) in pins.csv`);
   console.log(`manifest: ${path.join(pinRoot, 'pins.csv')}`);
-  return { updated, skipped: targets.length - updated };
+  return {
+    updated,
+    skipped: copyTargets.length - updated,
+    phrases,
+    keywordsUpdated,
+    pinsUpdated: pinsUpdated.size,
+  };
 }
 
 export async function listPinSheets(themeId: string) {
@@ -987,6 +1070,7 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
   const removeOld = Boolean(options.removeOld);
   const writeCopy = Boolean(options.writeCopy);
   const keywords = (options.keywords ?? '').trim();
+  const pool = await keywordPool(options.keywordsFile);
   const collectionBundles: CollectionBundleKind = options.collectionBundles ?? 'classic';
   const overlayColorChoice = options.overlayColor ?? 'random';
   const buildClassic =
@@ -1227,6 +1311,14 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
   }
   if (keptCopy) console.log(`pin copy kept: ${keptCopy} existing texts`);
 
+  if (pool.length) {
+    for (const row of rows) {
+      if (row.keywords?.trim()) continue;
+      const matched = await matchedKeywordLine(pool, row.filename);
+      if (matched) row.keywords = matched;
+    }
+  }
+
   const block = await readQueueBlock();
   const needCopy = copyInputs.filter((item) => {
     if (queueBlocked(item.filename, block)) return false;
@@ -1240,10 +1332,19 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
       // Chunk to keep prompts small.
       const chunkSize = 12;
       const copyMap = new Map<string, { pinTitle: string; pinDescription: string }>();
-      for (let i = 0; i < needCopy.length; i += chunkSize) {
-        const chunk = needCopy.slice(i, i + chunkSize);
-        const part = await writePinterestCopy(chunk, keywords);
-        for (const [filename, value] of part) copyMap.set(filename, value);
+      const byKeywords = new Map<string, typeof needCopy>();
+      for (const input of needCopy) {
+        const row = rows.find((item) => item.filename === input.filename);
+        const line = row?.keywords?.trim() || keywords;
+        const group = byKeywords.get(line) ?? [];
+        group.push(input);
+        byKeywords.set(line, group);
+      }
+      for (const [line, group] of byKeywords) {
+        for (let i = 0; i < group.length; i += chunkSize) {
+          const part = await writePinterestCopy(group.slice(i, i + chunkSize), line);
+          for (const [filename, value] of part) copyMap.set(filename, value);
+        }
       }
       for (const row of rows) {
         if (hasPinCopy(row)) continue;
@@ -1251,13 +1352,27 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
         if (!copy) continue;
         row.pinTitle = copy.pinTitle;
         row.pinDescription = copy.pinDescription;
-        row.keywords = keywords;
+        if (!row.keywords && keywords) row.keywords = keywords;
       }
       console.log(`pin copy done: ${copyMap.size}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.log(`pin copy failed: ${message}`);
-      console.log('Картинки пинов уже сохранены. Текст можно дописать позже.');
+      let filled = 0;
+      for (const row of rows) {
+        if (hasPinCopy(row)) continue;
+        const input = needCopy.find((item) => item.filename === row.filename);
+        if (!input?.sheetTitle) continue;
+        const age = input.age ? ` for about ages ${input.age.replace('-', ' to ')}` : '';
+        row.pinTitle = input.sheetTitle;
+        row.pinDescription = `${input.sheetDescription || input.sheetTitle} A free printable coloring page for kids${age}.`;
+        filled += 1;
+      }
+      console.log(
+        filled
+          ? `Картинки пинов сохранены. Тексты без модели: ${filled}.`
+          : 'Картинки пинов уже сохранены. Текст можно дописать позже.',
+      );
     }
   } else if (writeCopy && !needCopy.length) {
     console.log('pin copy: nothing new to write, all rebuilt pins already have text');

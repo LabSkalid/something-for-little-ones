@@ -1292,20 +1292,50 @@ const server = http.createServer(async (req, res) => {
       const filenames = Array.isArray(body.filenames) ? body.filenames.map(String) : undefined;
       const overwrite = Boolean(body.overwrite);
       const keywords = body.keywords ? String(body.keywords) : '';
-      const label = [
-        theme ? `Тексты пинов ${theme}` : 'Тексты пинов всех подборок',
-        mode === 'collection' ? 'только бандлы' : mode === 'single' ? 'только одиночные' : 'все типы',
-        overwrite ? 'перезапись' : 'только пустые',
-        'без перерисовки картинок',
-      ].join(', ');
+      const keywordsFile = body.keywordsFile != null ? String(body.keywordsFile).trim() : '';
+      if (body.keywordsFile != null && !keywordsFile) {
+        throw new Error('Укажите путь к txt-файлу: одна фраза на строку.');
+      }
+      if (keywordsFile && !theme) throw new Error('Выберите тему.');
+      const label = keywordsFile
+        ? [
+            `Ключевики из файла: ${theme}`,
+            overwrite ? 'с заменой уже написанных текстов' : 'старые тексты не затираю',
+            'картинки не трогаю',
+          ].join(', ')
+        : [
+            theme ? `Тексты пинов ${theme}` : 'Тексты пинов всех подборок',
+            mode === 'collection' ? 'только бандлы' : mode === 'single' ? 'только одиночные' : 'все типы',
+            overwrite ? 'перезапись' : 'только пустые',
+            'без перерисовки картинок',
+          ].join(', ');
       startJob(label, async () => {
-        const result = await writePinCopyOnly({ theme, mode, filenames, overwrite, keywords });
-        console.log(
-          result.updated
-            ? `Готово: обновлены тексты у ${result.updated} пин(ов) в pins.csv. PNG не трогали.`
-            : 'Готово: менять нечего (уже есть текст или нет картинок).',
-        );
-        console.log('Дальше вкладка Пины → «В таблицу на автопубликацию».');
+        try {
+          const result = await writePinCopyOnly({
+            theme,
+            mode,
+            filenames,
+            overwrite,
+            keywords,
+            keywordsFile: keywordsFile || undefined,
+          });
+          if (keywordsFile) {
+            console.log('Картинки не перерисовывала и в хранилище не отправляла.');
+            return;
+          }
+          console.log(
+            result.updated
+              ? `Готово: обновлены тексты у ${result.updated} пин(ов) в pins.csv. PNG не трогали.`
+              : 'Готово: менять нечего (уже есть текст или нет картинок).',
+          );
+          console.log('Дальше вкладка Пины → «В таблицу на автопубликацию».');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (keywordsFile && /ENOENT|no such file/i.test(message)) {
+            throw new Error(`Файл не найден: ${keywordsFile}`);
+          }
+          throw error;
+        }
       });
       return send(res, 202, { ok: true });
     }

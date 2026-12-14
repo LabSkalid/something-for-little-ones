@@ -85,6 +85,13 @@
       "boardId": "",
       "tier": 2,
       "weight": 1
+    },
+    {
+      "key": "valentines-day",
+      "board": "valentines-day",
+      "boardId": "1086000966335802901",
+      "tier": 2,
+      "weight": 1
     }
   ]
 }

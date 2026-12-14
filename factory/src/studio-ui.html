@@ -522,6 +522,7 @@
       <ol>
         <li><strong>1. Собрать пины</strong> рисует новые картинки 1000×1500. Бандл — сетка из 9 листов, следующий свободный номер. Уже лежащие бандлы не удаляет и не подменяет.</li>
         <li><strong>2. Тексты</strong> пишет заголовки и описания. Картинки не трогает.</li>
+        <li><strong>Ключевики из файла</strong> на карточке темы: путь к txt, одна фраза на строку. Ставит подходящие ключевики и дописывает только пустые тексты. Галочка в окне заменяет уже написанные заголовки и описания. Картинки не рисует и в хранилище не шлёт.</li>
         <li><strong>3. В таблицу</strong> у этой темы отправляет в таблицу только пины, которых там ещё нет. Бандлы не стирает. Уже отправленные строки не повторяет.</li>
         <li><strong>Убрать с диска</strong> стирает только пины, которые уже ушли в таблицу. Сначала нажмите «В таблицу» (старые строки не дублируются, фабрика только запоминает имена), потом эту кнопку. Пины «на будущее» и удалённые руками до отправки не трогает.</li>
         <li><strong>Все новые пины в таблицу</strong> делает шаг 3 сразу по всем темам. Для одной темы жмите «3» на её карточке.</li>
@@ -675,6 +676,23 @@
   </div>
 </dialog>
 
+<dialog id="pin-keywords-dialog">
+  <h2>Ключевики из файла</h2>
+  <p id="pin-keywords-dialog-theme" class="hint">Тема не выбрана</p>
+  <p class="hint">Обычный txt, одна фраза на строку. Подходящие фразы записываются в колонку keywords у пинов этой темы. Пустые заголовки и описания дописываются. Уже написанные тексты остаются, пока не отметите галочку ниже. Картинки не перерисовываются и в хранилище не отправляются.</p>
+  <label for="pin-keywords-file">Путь к txt-файлу</label>
+  <input id="pin-keywords-file" type="text" placeholder="C:\keywords\valentines.txt" spellcheck="false">
+  <label class="check" style="margin-top:0.8rem">
+    <input id="pin-keywords-overwrite" type="checkbox">
+    Заменить уже написанные тексты пинов (заголовки и описания)
+  </label>
+  <p class="hint">Без галочки старые тексты не трогаются. С галочкой заголовки и описания выбранной темы пишутся заново.</p>
+  <div class="row">
+    <button id="pin-keywords-run" type="button">Применить файл</button>
+    <button id="pin-keywords-cancel" class="quiet" type="button">Отмена</button>
+  </div>
+</dialog>
+
 
 
 <dialog id="refit-dialog">
@@ -739,6 +757,7 @@
   const pinSheetsWrap = document.querySelector('#pin-sheets-wrap');
   const pinCopyDialog = document.querySelector('#pin-copy-dialog');
   const pinCopyListEl = document.querySelector('#pin-copy-list');
+  const pinKeywordsDialog = document.querySelector('#pin-keywords-dialog');
   let drafts = [];
   let kdpPages = [];
   let siteSheets = [];
@@ -746,6 +765,7 @@
   let pinTargetTheme = '';
   let pinCopyTheme = '';
   let pinCopyPins = [];
+  let pinKeywordsTheme = '';
   const kdpPagesEl = document.querySelector('#kdp-pages');
   const kdpPagesMeta = document.querySelector('#kdp-pages-meta');
   let lastKdpPaint = '';
@@ -1016,6 +1036,51 @@
       : 'Пишу тексты только для пинов без title/description. PNG пинов не трогаю…';
   }
 
+  function openPinKeywordsDialog(theme) {
+    pinKeywordsTheme = theme || '';
+    document.querySelector('#pin-keywords-dialog-theme').textContent = theme
+      ? `Тема: ${theme}`
+      : 'Тема не выбрана';
+    document.querySelector('#pin-keywords-overwrite').checked = false;
+    pinKeywordsDialog.showModal();
+    document.querySelector('#pin-keywords-file').focus();
+  }
+
+  async function runPinKeywordsFile() {
+    if (!pinKeywordsTheme) {
+      logEl.textContent = 'Выберите тему кнопкой «Ключевики из файла» у подборки.';
+      return;
+    }
+    const keywordsFile = document.querySelector('#pin-keywords-file').value.trim();
+    if (!keywordsFile) {
+      logEl.textContent = 'Вставьте путь к txt-файлу, по одной фразе на строку.';
+      return;
+    }
+    const overwrite = document.querySelector('#pin-keywords-overwrite').checked;
+    pinKeywordsDialog.close();
+    lastTheme = pinKeywordsTheme;
+    const response = await fetch('/api/pins/copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        theme: pinKeywordsTheme,
+        mode: 'both',
+        overwrite,
+        keywordsFile,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      logEl.textContent = data.error || 'Не удалось применить файл ключевиков.';
+      return;
+    }
+    logEl.textContent = overwrite
+      ? 'Ставлю ключевики из файла и заменяю уже написанные тексты. Картинки не трогаю…'
+      : 'Ставлю ключевики из файла. Пустые тексты допишу, уже написанные оставлю. Картинки не трогаю…';
+    wasRunning = true;
+    await poll();
+  }
+
   function refreshPinBundleUi() {
     const mode = document.querySelector('input[name="pin-mode"]:checked')?.value || 'collection';
     const kind = document.querySelector('input[name="pin-bundle-kind"]:checked')?.value || 'classic';
@@ -1109,9 +1174,10 @@
         <div class="row">
           <button class="quiet" type="button" data-pins="${esc(theme.slug)}" title="Новые картинки пинов. Старые бандлы не удаляет.">1. Собрать пины</button>
           <button class="quiet" type="button" data-pin-copy="${esc(theme.slug)}" title="Только тексты. Картинки не трогает.">2. Тексты</button>
+          <button class="quiet" type="button" data-pin-keywords="${esc(theme.slug)}" title="Фразы из txt в колонку keywords. Пустые тексты дописывает. Уже написанные не затирает, пока не отметите галочку. Картинки не трогает.">Ключевики из файла</button>
           <button type="button" data-pins-publish="${esc(theme.slug)}" title="Новые строки в таблицу. Уже отправленные не повторяет. Бандлы не стирает.">3. В таблицу</button>
         </div>
-        <p class="hint">Собрать — новые картинки, старые бандлы целы. Тексты — только подписи. В таблицу — только то, чего в таблице ещё нет.</p>
+        <p class="hint">Собрать — новые картинки, старые бандлы целы. Тексты — только подписи. Ключевики из файла — фразы из txt, картинки не трогает. В таблицу — только то, чего в таблице ещё нет.</p>
         <div class="board-row">
           <input data-board-id="${esc(theme.slug)}" value="${esc(theme.boardId || '')}" placeholder="ID доски Pinterest — цифры из ссылки" aria-label="ID доски Pinterest для ${esc(theme.title)}">
           <button class="quiet" type="button" data-board-save="${esc(theme.slug)}">Сохранить доску</button>
@@ -1468,6 +1534,12 @@
       await openPinCopyDialog(pinCopy.dataset.pinCopy);
       return;
     }
+    const pinKeywords = event.target.closest('[data-pin-keywords]');
+    if (pinKeywords) {
+      lastTheme = pinKeywords.dataset.pinKeywords;
+      openPinKeywordsDialog(pinKeywords.dataset.pinKeywords);
+      return;
+    }
     const refit = event.target.closest('[data-refit]');
     if (refit) {
       lastTheme = refit.dataset.refit;
@@ -1631,6 +1703,8 @@
 
   document.querySelector('#pin-copy-cancel').addEventListener('click', () => pinCopyDialog.close());
   document.querySelector('#pin-copy-run').addEventListener('click', () => runPinCopyOnly());
+  document.querySelector('#pin-keywords-cancel').addEventListener('click', () => pinKeywordsDialog.close());
+  document.querySelector('#pin-keywords-run').addEventListener('click', () => runPinKeywordsFile());
   document.querySelectorAll('input[name="pin-copy-mode"]').forEach((input) => {
     input.addEventListener('change', () => paintPinCopyList());
   });

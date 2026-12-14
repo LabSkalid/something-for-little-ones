@@ -1,0 +1,43 @@
+# ARCHIVED. Do not produce. These two drawings are book pages only:
+# alaska-animals-coloring-book-for-kids / 16-orca-breaching-in-fjord
+# alaska-animals-coloring-book-for-kids / 17-humpback-whale-in-bay
+# They were removed from the animal-coloring-pages site hub.
+slug: animal-coloring-pages
+title: Animal Coloring Pages
+tagline: One animal per page, from thick lines up to a fuller scene, sorted by age, about ages 3 to 8.
+description: Animal coloring pages for ages 3 to 8. Pets and wild animals on white, not full farm or forest scenes.
+kind: evergreen
+ageBand: "6-8"
+order: 1
+accent: "#C4A15A"
+ink: "#241C18"
+keywords:
+  - animal coloring pages
+  - orca coloring page
+  - humpback whale coloring page
+related:
+  - ocean-scene-coloring-pages
+  - woodland-animal-coloring-pages
+audience: parents of children ages 6 to 8
+style: A fuller wildlife scene for ages 6 to 8, busier than a single animal on white, with bold closed crayon outlines. Pure white paper. No shading, no gray, no solid black fills, no color, no text. Markings such as an orca eye patch stay empty outlines so a child can color them. Eyes are open circles, not filled black.
+ideas:
+  - slug: orca
+    title: Orca Coloring Page
+    prompt: An orca breaching in a fjord, the whole animal visible from snout to tail flukes, with dorsal fin and both pectoral fins. The eye patch, white underside, and saddle behind the fin are empty closed outlines left white, never filled black or gray. Steep forested cliffs, one waterfall, splash shapes, and two smaller outline orcas farther away. No solid fills, no boat, no people, no text.
+    difficulty: detailed
+    age: "6-8"
+    alt: Line drawing of a whole orca breaching in a fjord, with cliffs, a waterfall, and splash.
+    description: An orca breaching in a fjord, for ages 6 to 8, with the whole body left as outlines to color.
+    parentNote: Color the big orca first. The eye patch and belly are separate shapes. Cliffs and splash come after.
+  - slug: humpback-whale
+    title: Humpback Whale Coloring Page
+    prompt: A full humpback whale swimming at the surface, the entire animal visible from knobby head to attached tail. Long throat pleats as wide closed stripes, one long pectoral fin, the body, and the tail flukes still connected. Not a tail-only picture. A few barnacle circles on the chin and tail. Waves, a spruce shoreline, and two seabirds. No person, no boat, no text, no solid black fills.
+    difficulty: detailed
+    age: "6-8"
+    alt: Line drawing of a whole humpback whale, head to tail, with throat pleats, a long fin, waves, and a spruce shore.
+    description: A whole humpback whale at the surface, for ages 6 to 8, head through tail.
+    parentNote: The head, long fin, and tail are the big shapes. Throat stripes can take one repeating color.
+pins:
+  - id: set
+    title: Animal Coloring Pages
+    subtitle: Printable coloring pages for ages 3 to 8

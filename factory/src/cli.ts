@@ -2,6 +2,9 @@ import path from 'node:path';
 import { buildAssets, buildPins, writePinCopyOnly } from './build-assets.ts';
 import { buildKdpBook } from './kdp-book.ts';
 import { buildDownloadPdfFromKdp } from './kdp-download-from-pdf.ts';
+import { layoutCardSheets } from './card-sheets.ts';
+import { overlayCardText } from './card-overlay.ts';
+import { produceCards } from './produce-cards.ts';
 import { produce } from './produce.ts';
 import { redraw } from './redraw.ts';
 import { factoryRoot } from './paths.ts';
@@ -26,6 +29,11 @@ const help = `Фабрика раскрасок.
       npm run pins -- thanksgiving-coloring-pages --mode=collection --bundle=overlay --overlay-color=blue
       С текстом (при сборке картинок):
       npm run pins -- halloween-coloring-pages --mode=collection --copy --keywords="thanksgiving, turkey"
+      Ключи из файла (по одному в строке). На пин попадают только фразы,
+      чьи слова есть в названии листа. Чужие бренды отбрасываются:
+      npm run pins -- valentines-day-coloring-pages --copy-only --keywords-file="C:\\keys.txt"
+      Только указанные листы:
+      npm run pins -- valentines-day-coloring-pages --mode=single --slugs=puppy-holding-heart,kitten-with-yarn
       Только тексты, без перерисовки PNG (по умолчанию заполняет пустые поля):
       npm run pins -- halloween-coloring-pages --copy-only --keywords="fall coloring pages"
       Перезаписать уже написанные тексты:
@@ -51,6 +59,17 @@ const help = `Фабрика раскрасок.
   npm run studio
       Открыть локальную страницу: сток, рисование/пины, книга Amazon KDP.
       Удобнее запускать файлом Open Factory.bat (без npm run).
+
+  npm run cards -- produce briefs/valentine-classroom-cards.yaml
+      Раскрасочные открытки (не сайт, не KDP): рисунок 3.5×5" без текста и без футера сайта.
+      npm run cards -- produce briefs/valentine-classroom-cards.yaml --dry-run
+      Одна пробная карточка:
+      npm run cards -- produce briefs/valentine-classroom-cards.yaml --only=puppy-pawsome
+      Наложить подписи Chewy (белая заливка, чёрная обводка) + To/From:
+      npm run cards -- text valentine-classroom-cards
+      Собрать листы Letter (4 или 6 карточек на лист, 24 = 6 или 4 листа):
+      npm run cards -- layout valentine-classroom-cards --per-page=4
+      npm run cards -- layout valentine-classroom-cards --per-page=6
 
   npm run kdp -- --folder="D:\\COLORING\\Garden\\SVG" --title="Adorable Garden Coloring Book"
       Собрать один PDF интерьера для Amazon KDP (8.5×11, без bleed, без футера сайта).
@@ -78,6 +97,14 @@ async function main() {
     const theme = rest.find((arg) => !arg.startsWith('--'));
     const modeArg = rest.find((arg) => arg.startsWith('--mode='))?.slice('--mode='.length);
     const keywords = rest.find((arg) => arg.startsWith('--keywords='))?.slice('--keywords='.length) ?? '';
+    const keywordsFile = rest.find((arg) => arg.startsWith('--keywords-file='))?.slice('--keywords-file='.length);
+    const slugsArg = rest.find((arg) => arg.startsWith('--slugs='))?.slice('--slugs='.length);
+    const slugs = slugsArg
+      ? slugsArg
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+      : undefined;
     const mode =
       modeArg === 'collection' || modeArg === 'single' || modeArg === 'both' ? modeArg : 'both';
     if (rest.includes('--copy-only')) {
@@ -85,6 +112,7 @@ async function main() {
         theme,
         mode,
         keywords,
+        keywordsFile,
         overwrite: rest.includes('--overwrite'),
       });
       return;
@@ -112,6 +140,8 @@ async function main() {
       mode,
       writeCopy: rest.includes('--copy'),
       keywords,
+      keywordsFile,
+      slugs,
       removeOld: rest.includes('--remove-old'),
       heading: headingArg || undefined,
       accent: accentArg && /^#[0-9a-fA-F]{6}$/i.test(accentArg) ? accentArg : undefined,
@@ -133,6 +163,45 @@ async function main() {
       : undefined;
     await redraw(theme, ages);
     return;
+  }
+  if (command === 'cards') {
+    const sub = rest.find((arg) => !arg.startsWith('--'));
+    const target = rest.filter((arg) => !arg.startsWith('--'))[1];
+    if (sub === 'produce') {
+      if (!target) {
+        console.log(help);
+        process.exit(1);
+      }
+      const briefPath = path.isAbsolute(target) ? target : path.join(factoryRoot, target);
+      const only = rest.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
+      await produceCards(
+        briefPath,
+        rest.includes('--dry-run'),
+        only ? only.split(',').map((s) => s.trim()) : undefined,
+      );
+      return;
+    }
+    if (sub === 'text') {
+      if (!target) {
+        console.log(help);
+        process.exit(1);
+      }
+      const only = rest.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
+      await overlayCardText(target, only ? only.split(',').map((s) => s.trim()) : undefined);
+      return;
+    }
+    if (sub === 'layout') {
+      if (!target) {
+        console.log(help);
+        process.exit(1);
+      }
+      const perArg = rest.find((arg) => arg.startsWith('--per-page='))?.slice('--per-page='.length);
+      const perPage = perArg === '6' ? 6 : 4;
+      await layoutCardSheets(target, perPage);
+      return;
+    }
+    console.log(help);
+    process.exit(1);
   }
   if (command === 'produce') {
     const brief = rest.find((arg) => !arg.startsWith('--'));

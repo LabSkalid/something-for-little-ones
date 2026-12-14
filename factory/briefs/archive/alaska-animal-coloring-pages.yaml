@@ -1,0 +1,128 @@
+# PRINT BOOK ONLY — do not run produce. Use factory/books/alaska-animals-coloring-book-plan.txt
+slug: alaska-animal-coloring-pages
+title: Alaska Animal Coloring Pages
+tagline: Free Alaska wildlife coloring pages for ages 6–8, each animal in its home landscape.
+description: Alaska animal coloring pages for ages 6–8. Polar bear, moose, wolf, orca, and more in tundra, forest, mountain, and coast scenes.
+kind: evergreen
+ageBand: "6-8"
+order: 3
+accent: "#3D6E8C"
+ink: "#241C18"
+keywords:
+  - alaska animal coloring pages
+  - alaska wildlife coloring pages
+  - polar bear coloring page
+  - moose coloring page ages 6-8
+  - arctic fox coloring page
+related:
+  - woodland-animal-coloring-pages
+  - ocean-scene-coloring-pages
+  - animal-coloring-pages
+  - winter-coloring-pages
+audience: parents of children ages 6 to 8
+style: Alaska wildlife as the main subject in its real habitat—arctic ice, tundra, boreal spruce forest, alpine cliffs, or rocky coast. The page is full, busier than a single animal on white, with many closed regions on the animal, plants, rocks, water, and simple sky. Bold crayon-friendly outlines, not hairline fur or crosshatching. White paper, no shading, no gray, no color, no text. Eyes are open circles to color, never solid black.
+ideas:
+  - slug: polar-bear
+    title: Polar Bear Coloring Page
+    prompt: A polar bear walking along a broken sea-ice edge with a few ice floes, gentle waves, and distant low Arctic hills. The bear is large in the frame; coat has a few bold closed pattern regions on the legs and shoulder, not hairline strands. One seabird in the sky. No text, no people, no boats.
+    difficulty: detailed
+    age: "6-8"
+  - slug: grizzly-bear
+    title: Grizzly Bear Coloring Page
+    prompt: A grizzly bear beside a fast salmon stream in Alaska boreal forest. Spruce and birch trunks, large ferns, river rocks, and splashing water shapes. The bear's fur is bold closed sections, not fine strands. No text, no campsite, no fish hook.
+    difficulty: detailed
+    age: "6-8"
+  - slug: moose-alaska
+    title: Alaska Moose Coloring Page
+    prompt: A bull moose standing in a shallow alder-lined lake with lily pads, reflections as simple closed shapes, and mountains far behind. Antlers have clear branches to color separately. Boreal shore plants, no text, no cabin.
+    difficulty: detailed
+    age: "6-8"
+  - slug: arctic-fox
+    title: Arctic Fox Coloring Page
+    prompt: An arctic fox in summer coat on tundra with low crowberry plants, lichen dots, one squat willow shrub, and rounded hills. The bushy tail has bold stripe regions. No text, no sled, no research station.
+    difficulty: detailed
+    age: "6-8"
+  - slug: red-fox-alaska
+    title: Red Fox in Alaska Coloring Page
+    prompt: A red fox trotting along a mossy forest trail under tall spruce with mushroom clumps, fallen log, and scattered leaves. Tail tip and legs have clear closed areas. Temperate boreal, not a farmyard. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: caribou
+    title: Caribou Coloring Page
+    prompt: Caribou bulls crossing open tundra with sweeping antlers; three animals at different sizes, one in front. Distant snow-capped mountains, tufted grass clumps, and a winding gravel river bar. Bold outlines, many closed regions. No text, no airplane.
+    difficulty: detailed
+    age: "6-8"
+  - slug: reindeer-alaska
+    title: Alaska Reindeer Coloring Page
+    prompt: One reindeer with branching antlers grazing at the edge of birch and spruce woodland beside low tundra berries. Lichen on rocks, a few birch leaves, soft hills behind—not the same wide migration scene as caribou. No text, no sleigh.
+    difficulty: detailed
+    age: "6-8"
+  - slug: wolf-alaska
+    title: Alaska Wolf Coloring Page
+    prompt: A wolf on a snowy ridge howling, with layered ridgelines, sparse pine silhouettes, wind-shaped snow drifts, and a large moon circle. Fur is bold patches, not hairline. No text, no pack of tiny wolves.
+    difficulty: detailed
+    age: "6-8"
+  - slug: lynx
+    title: Lynx Coloring Page
+    prompt: A Canada lynx crouched on a snow-dusted log in dense spruce with hanging beard moss, rabbit tracks in snow, and pine cones. Ear tufts and cheek ruff are large closed shapes. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: snowshoe-hare
+    title: Snowshoe Hare Coloring Page
+    prompt: A snowshoe hare half-hidden in willow brush on tundra with big hind feet, twigs, and patchy snow on the ground—not a blank white page. Low hills and a few clouds. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: dall-sheep
+    title: Dall Sheep Coloring Page
+    prompt: Dall sheep rams on steep alpine cliffs with craggy rock layers, scree, and distant peaks. Horns curve in bold closed bands. One sheep stands higher, one lower. No text, no road.
+    difficulty: detailed
+    age: "6-8"
+  - slug: mountain-goat-alaska
+    title: Mountain Goat Coloring Page
+    prompt: A mountain goat perched on a narrow ledge above a glacier valley with ice tongue, moraine rocks, and sharp peaks. Beard and hooves are clear shapes. Not the same cliff pose as Dall sheep—goat faces downhill toward the valley. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: bald-eagle-alaska
+    title: Bald Eagle in Alaska Coloring Page
+    prompt: A bald eagle landing on a driftwood snag above a tidal inlet with mussels on rocks, kelp strips, and forested far shore. Spread wings with feather regions as large closed shapes. No text, no flag.
+    difficulty: detailed
+    age: "6-8"
+  - slug: puffin
+    title: Puffin Coloring Page
+    prompt: A horned puffin standing on a grassy cliff edge with wildflowers, guillemot silhouettes on ledges below, and simple ocean waves. Bold beak regions, not tiny crosshatching. No text, no lighthouse.
+    difficulty: detailed
+    age: "6-8"
+  - slug: snowy-owl-alaska
+    title: Snowy Owl Coloring Page
+    prompt: A snowy owl on a tundra hummock with low shrubs, frozen marsh pools as closed ovals, and soft aurora bands as simple curved stripes without letters. Wing feathers are large regions. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: orca-alaska
+    title: Orca in Alaska Coloring Page
+    prompt: An orca breaching in a fjord with steep forested walls, waterfall streak, splash shapes, and two smaller orcas in the distance. Body patches are bold closed areas. No text, no cruise ship name.
+    difficulty: detailed
+    age: "6-8"
+  - slug: humpback-whale-alaska
+    title: Humpback Whale Coloring Page
+    prompt: A humpback whale tail fluke rising beside a fishing skiff without any writing on the hull, with calm bay water, seabirds, and spruce coastline. Barnacle spots as closed circles on the fluke. No text on the boat.
+    difficulty: detailed
+    age: "6-8"
+  - slug: sea-otter-alaska
+    title: Sea Otter in Alaska Coloring Page
+    prompt: A sea otter floating on its back in kelp forest with fronds wrapping around, a rock on its belly, and shell on the chest. Water surface ripples and one sea star below. Face whiskers as simple lines, not hairline fur. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: harbor-seal-alaska
+    title: Harbor Seal in Alaska Coloring Page
+    prompt: Harbor seals resting on a glacial erratic boulder near a tidewater glacier terminus with ice chunks in the water and calving cliff shapes. Several seals, different poses; spots as closed blobs. No text.
+    difficulty: detailed
+    age: "6-8"
+  - slug: walrus-alaska
+    title: Alaska Walrus Coloring Page
+    prompt: Pacific walruses hauled out on a rocky beach—not a single floe like a toddler page—with tusks, wrinkled skin in large folds, gulls overhead, and gentle surf. At least three walruses, one larger. No text.
+    difficulty: detailed
+    age: "6-8"
+pins:
+  - id: set
+    title: Alaska Animal Coloring Pages
+    subtitle: Alaska wildlife scenes for ages 6–8
