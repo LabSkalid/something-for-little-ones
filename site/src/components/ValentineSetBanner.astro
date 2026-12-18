@@ -21,13 +21,14 @@ const setUrl = 'https://ko-fi.com/s/00240631f1';
     </div>
   </div>
 ) : (
-  <aside class="sheet-book valentine-set-sheet">
-    <a class="sheet-book-cover" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">
-      <img src={image} alt="" width="88" height="132" loading="lazy" decoding="async" />
+  <aside class="valentine-sheet">
+    <a class="valentine-sheet-art" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">
+      <img src={image} alt={alt} width="220" height="330" loading="lazy" decoding="async" />
     </a>
     <div>
-      <p>Looking for more Valentine fun? Meet 24 adorable dog &amp; cat Valentine cards! Includes color and coloring versions.</p>
-      <a class="btn" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">Explore the Valentine Cards</a>
+      <h2>Valentine Cards for Kids</h2>
+      <p>24 dog &amp; cat cards, color and coloring versions.</p>
+      <a class="btn" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">Explore the Cards</a>
     </div>
   </aside>
 )}

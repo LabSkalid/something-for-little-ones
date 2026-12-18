@@ -398,10 +398,46 @@ h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); margin: 0 0 0.35rem; }
   line-height: 1.35;
 }
 
-.valentine-set-sheet .sheet-book-cover img {
-  object-fit: cover;
-  object-position: center top;
-  aspect-ratio: 88 / 132;
+.valentine-sheet {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0.4rem 1.35rem;
+  align-items: center;
+  margin: 0 0 1.5rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.valentine-sheet-art {
+  display: block;
+  line-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.valentine-sheet-art img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.valentine-sheet h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.55rem;
+}
+
+.valentine-sheet p {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .valentine-sheet { grid-template-columns: 1fr; }
+  .valentine-sheet-art { max-width: 240px; }
 }
 
 .sheet-book .btn {

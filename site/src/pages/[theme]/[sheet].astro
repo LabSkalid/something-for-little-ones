@@ -106,7 +106,6 @@ const jsonLd = {
             <a class="btn" href={assets.letter} download={`${sheet.data.title} - US Letter.pdf`} data-coloring-download="letter" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download US Letter</a>
             <a class="btn btn-ghost" href={assets.a4} download={`${sheet.data.title} - A4.pdf`} data-coloring-download="a4" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download A4</a>
           </div>
-          {theme.id === 'valentines-day-coloring-pages' && <ValentineSetBanner variant="sheet" />}
           {book && (
             <aside class="sheet-book">
               <a class="sheet-book-cover" href={book.kofiUrl} target="_blank" rel="noopener" data-book-store="kofi" data-book-id={book.id} data-book-place="sheet">
@@ -130,6 +129,7 @@ const jsonLd = {
           </p>
         </div>
       </div>
+      {theme.id === 'valentines-day-coloring-pages' && <ValentineSetBanner variant="sheet" />}
       <AdSlot name="article" />
       <h2>More in this set</h2>
       <div class="sheet-grid">
