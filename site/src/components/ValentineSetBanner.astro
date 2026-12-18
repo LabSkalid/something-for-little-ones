@@ -6,28 +6,28 @@ interface Props {
 const { variant } = Astro.props;
 const image = '/promo/pawsome-friends.jpg';
 const alt = 'Pawsome Friends poster with a colored corgi Valentine card and a tabby cat coloring card.';
-const shop = 'https://ko-fi.com/smthflo/shop';
-const hub = '/valentines-day-coloring-pages/';
+const setUrl = 'https://ko-fi.com/s/00240631f1';
 ---
 
 {variant === 'hub' ? (
-  <aside class="valentine-set">
-    <img src={image} alt={alt} width="495" height="742" />
-    <div>
-      <p class="eyebrow">PAWSOME FRIENDS</p>
-      <h2>24 Dog & Cat Valentine Cards</h2>
-      <p>Colorful cards and fun coloring versions for kids!</p>
-      <a class="btn" href={shop} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="theme">GET THE VALENTINE SET</a>
+  <div class="book-offer">
+    <a class="book-offer-cover" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="theme">
+      <img src={image} alt={alt} width="400" height="600" loading="lazy" decoding="async" />
+    </a>
+    <h2>PAWSOME FRIENDS</h2>
+    <p>24 Dog &amp; Cat Valentine Cards. Colorful cards and fun coloring versions for kids!</p>
+    <div class="book-offer-actions">
+      <a class="btn" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="theme">GET THE VALENTINE SET</a>
     </div>
-  </aside>
+  </div>
 ) : (
   <aside class="sheet-book valentine-set-sheet">
-    <a class="sheet-book-cover" href={hub}>
+    <a class="sheet-book-cover" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">
       <img src={image} alt="" width="88" height="132" loading="lazy" decoding="async" />
     </a>
     <div>
-      <p>Looking for more Valentine fun? Meet 24 adorable dog & cat Valentine cards! Includes color and coloring versions.</p>
-      <a class="btn" href={hub}>Explore the Valentine Cards</a>
+      <p>Looking for more Valentine fun? Meet 24 adorable dog &amp; cat Valentine cards! Includes color and coloring versions.</p>
+      <a class="btn" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">Explore the Valentine Cards</a>
     </div>
   </aside>
 )}
