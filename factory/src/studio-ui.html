@@ -152,6 +152,7 @@
     <button class="tab" type="button" data-tab="kdp">Книга Amazon</button>
     <button class="tab" type="button" data-tab="book">Нарисовать книгу</button>
     <button class="tab" type="button" data-tab="draw">Рисовать (платно)</button>
+    <button class="tab" type="button" data-tab="video">Ролики</button>
   </div>
 
   <section id="panel-import" class="panel active">
@@ -514,6 +515,44 @@
     </div>
     <p id="prompt-warning" class="hint"></p>
     <textarea id="prompt-full" readonly style="min-height:8rem" placeholder="Здесь появится текст, который уйдёт в модель."></textarea>
+  </section>
+
+  <section id="panel-video" class="panel">
+    <div class="note">
+      <strong>Ролик, как страница закрашивается</strong>
+      <ol>
+        <li>Нужны две картинки одной страницы: чёрный контур и уже закрашенная. Модель не вызывается.</li>
+        <li>Две папки с одинаковыми именами файлов, или одна папка с парами <code>имя-line.png</code> и <code>имя-color.png</code>, или подпапки <code>line</code> и <code>color</code>.</li>
+        <li>Цвет заполняет замкнутые области примерно за 10 секунд. Линии контура остаются сверху. В конце кадр чуть держится на готовой картинке.</li>
+      </ol>
+    </div>
+    <label for="video-line">Папка с контурами</label>
+    <input id="video-line" placeholder="D:\COLORING\Book\line">
+    <label for="video-color">Папка с цветными</label>
+    <input id="video-color" placeholder="Можно пусто, если пары лежат вместе">
+    <p class="hint">Пусто — фабрика ищет пары в первой папке или в подпапках line и color.</p>
+    <label for="video-out">Куда сохранить mp4</label>
+    <input id="video-out" placeholder="D:\KIDS\factory\out\color-videos">
+    <div class="two">
+      <div>
+        <label for="video-seconds">Секунды</label>
+        <input id="video-seconds" type="number" min="2" max="30" value="10">
+      </div>
+      <div>
+        <label for="video-order">Порядок закраски</label>
+        <select id="video-order">
+          <option value="diagonal">По диагонали, сверху слева</option>
+          <option value="down">Сверху вниз</option>
+          <option value="size">Сначала мелкие области</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint">Крупный фон закрашивается последним. Длинная сторона кадра — 1080 пикселей.</p>
+    <div class="row">
+      <button id="video-preview" class="quiet" type="button">Показать пары</button>
+      <button id="video-run" type="button">Собрать ролики</button>
+    </div>
+    <pre id="video-pairs" style="min-height:4rem">Пары ещё не смотрели.</pre>
   </section>
 
   <section id="panel-pins" class="panel">
@@ -1138,6 +1177,42 @@
     const data = await response.json();
     if (!response.ok) logEl.textContent = data.error || 'Не удалось запустить пины.';
   }
+
+  document.querySelector('#video-preview').addEventListener('click', async () => {
+    const box = document.querySelector('#video-pairs');
+    box.textContent = 'Смотрю папки…';
+    const response = await fetch('/api/color-videos/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lineDir: document.querySelector('#video-line').value.trim(),
+        colorDir: document.querySelector('#video-color').value.trim(),
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      box.textContent = data.error || 'Не удалось прочитать папки.';
+      return;
+    }
+    const lines = (data.pairs || []).map((pair) => `${pair.name}: ${pair.line} + ${pair.color}`);
+    box.textContent = [`Пар: ${lines.length}`, ...lines, ...(data.notes || [])].join('\n');
+  });
+
+  document.querySelector('#video-run').addEventListener('click', async () => {
+    const response = await fetch('/api/color-videos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lineDir: document.querySelector('#video-line').value.trim(),
+        colorDir: document.querySelector('#video-color').value.trim(),
+        outDir: document.querySelector('#video-out').value.trim(),
+        seconds: Number(document.querySelector('#video-seconds').value || 10),
+        order: document.querySelector('#video-order').value,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) logEl.textContent = data.error || 'Не удалось запустить ролики.';
+  });
 
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {

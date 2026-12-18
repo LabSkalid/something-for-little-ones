@@ -6,6 +6,7 @@ import { layoutCardSheets } from './card-sheets.ts';
 import { overlayCardText } from './card-overlay.ts';
 import { produceCards } from './produce-cards.ts';
 import { produce } from './produce.ts';
+import { renderColorVideos } from './color-video.ts';
 import { redraw } from './redraw.ts';
 import { factoryRoot } from './paths.ts';
 
@@ -70,6 +71,13 @@ const help = `Фабрика раскрасок.
       Собрать листы Letter (4 или 6 карточек на лист, 24 = 6 или 4 листа):
       npm run cards -- layout valentine-classroom-cards --per-page=4
       npm run cards -- layout valentine-classroom-cards --per-page=6
+
+  npm run color-videos -- --line="D:\\COLORING\\Book\\line" --color="D:\\COLORING\\Book\\color"
+      Ролики появления цвета, без модели. По умолчанию 10 секунд, в factory/out/color-videos.
+      Одна папка с парами имя-line / имя-color или с подпапками line и color:
+      npm run color-videos -- --line="D:\\COLORING\\Book"
+      Порядок: diagonal (по умолчанию), down, size.
+      npm run color-videos -- --line="..." --color="..." --seconds=10 --order=diagonal --out="D:\\out"
 
   npm run kdp -- --folder="D:\\COLORING\\Garden\\SVG" --title="Adorable Garden Coloring Book"
       Собрать один PDF интерьера для Amazon KDP (8.5×11, без bleed, без футера сайта).
@@ -202,6 +210,26 @@ async function main() {
     }
     console.log(help);
     process.exit(1);
+  }
+  if (command === 'color-videos') {
+    const line = rest.find((arg) => arg.startsWith('--line='))?.slice('--line='.length);
+    if (!line) {
+      console.log(help);
+      process.exit(1);
+    }
+    const color = rest.find((arg) => arg.startsWith('--color='))?.slice('--color='.length);
+    const outDir = rest.find((arg) => arg.startsWith('--out='))?.slice('--out='.length);
+    const secondsArg = rest.find((arg) => arg.startsWith('--seconds='))?.slice('--seconds='.length);
+    const orderArg = rest.find((arg) => arg.startsWith('--order='))?.slice('--order='.length);
+    const order = orderArg === 'down' || orderArg === 'size' ? orderArg : 'diagonal';
+    await renderColorVideos({
+      lineDir: line,
+      colorDir: color,
+      outDir,
+      seconds: secondsArg ? Number(secondsArg) : 10,
+      order,
+    });
+    return;
   }
   if (command === 'produce') {
     const brief = rest.find((arg) => !arg.startsWith('--'));

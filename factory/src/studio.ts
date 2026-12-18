@@ -59,6 +59,7 @@ import { reorderKdpPdf } from './kdp-reorder.ts';
 import { produce } from './produce.ts';
 import { redraw } from './redraw.ts';
 import { listRefitSheets, refitFromSite } from './refit-site.ts';
+import { findColorPairs, renderColorVideos, type ColorVideoOrder } from './color-video.ts';
 import sharp from 'sharp';
 import { briefsRoot, factoryRoot, pinRoot, printRoot, sheetContentRoot, themeContentRoot } from './paths.ts';
 
@@ -281,7 +282,10 @@ function startJob(label: string, task: () => Promise<void>) {
       console.log = originalLog;
       console.error = originalError;
       job.running = false;
-      job.log.push(job.error ? 'Остановлено из-за ошибки.' : 'Готово. Обновите сайт в браузере или соберите сайт заново.');
+      const done = /ролик/i.test(label)
+        ? 'Готово.'
+        : 'Готово. Обновите сайт в браузере или соберите сайт заново.';
+      job.log.push(job.error ? 'Остановлено из-за ошибки.' : done);
     });
 }
 
@@ -1487,6 +1491,41 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/draw-prompts/preview') {
       const body = await readBody(req);
       return send(res, 200, previewDraw(body));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/color-videos/preview') {
+      const body = await readBody(req);
+      const lineDir = String(body.lineDir ?? '').trim();
+      if (!lineDir) throw new Error('Укажите папку с контурами.');
+      const colorDir = String(body.colorDir ?? '').trim();
+      const { pairs, notes } = await findColorPairs(lineDir, colorDir || undefined);
+      return send(res, 200, {
+        pairs: pairs.map((pair) => ({
+          name: pair.name,
+          line: path.basename(pair.line),
+          color: path.basename(pair.color),
+        })),
+        notes,
+      });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/color-videos') {
+      const body = await readBody(req);
+      const lineDir = String(body.lineDir ?? '').trim();
+      if (!lineDir) throw new Error('Укажите папку с контурами.');
+      const colorDir = String(body.colorDir ?? '').trim();
+      const outDir = String(body.outDir ?? '').trim();
+      const seconds = Number(body.seconds ?? 10);
+      const orderRaw = String(body.order ?? 'diagonal');
+      const order: ColorVideoOrder = orderRaw === 'down' || orderRaw === 'size' ? orderRaw : 'diagonal';
+      startJob('Ролики раскрашивания', async () => {
+        await renderColorVideos({
+          lineDir,
+          colorDir: colorDir || undefined,
+          outDir: outDir || undefined,
+          seconds: Number.isFinite(seconds) ? seconds : 10,
+          order,
+        });
+      });
+      return send(res, 202, { ok: true });
     }
     if (req.method === 'POST' && url.pathname === '/api/create') {
       const body = await readBody(req);

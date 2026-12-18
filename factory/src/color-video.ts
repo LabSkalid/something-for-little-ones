@@ -367,6 +367,7 @@ async function withEncoder(
     child.stdin.end();
   } catch (error) {
     child.kill();
+    closed.catch(() => undefined);
     throw error;
   }
   await closed;

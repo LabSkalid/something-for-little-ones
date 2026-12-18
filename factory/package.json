@@ -10,7 +10,8 @@
     "kdp": "tsx src/cli.ts kdp",
     "studio": "tsx src/studio.ts",
     "migrate-theme-bodies": "tsx src/migrate-theme-bodies.ts",
-    "cards": "tsx src/cli.ts cards"
+    "cards": "tsx src/cli.ts cards",
+    "color-videos": "tsx src/cli.ts color-videos"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
