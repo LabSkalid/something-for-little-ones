@@ -4,15 +4,15 @@ interface Props {
 }
 
 const { variant } = Astro.props;
-const image = '/promo/pawsome-friends.jpg';
-const alt = 'Pawsome Friends poster with a colored corgi Valentine card and a tabby cat coloring card.';
+const image = '/promo/pawsome-friends.png';
+const alt = 'A colored corgi Valentine card beside a tabby cat coloring card.';
 const setUrl = 'https://ko-fi.com/s/00240631f1';
 ---
 
 {variant === 'hub' ? (
   <div class="book-offer">
     <a class="book-offer-cover" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="theme">
-      <img src={image} alt={alt} width="400" height="600" loading="lazy" decoding="async" />
+      <img src={image} alt={alt} width="610" height="435" loading="lazy" decoding="async" />
     </a>
     <h2>PAWSOME FRIENDS</h2>
     <p>24 Dog &amp; Cat Valentine Cards. Colorful cards and fun coloring versions for kids!</p>
@@ -23,7 +23,7 @@ const setUrl = 'https://ko-fi.com/s/00240631f1';
 ) : (
   <aside class="valentine-sheet">
     <a class="valentine-sheet-art" href={setUrl} target="_blank" rel="noopener noreferrer" data-book-store="kofi" data-book-id="pawsome-friends" data-book-place="sheet">
-      <img src={image} alt={alt} width="220" height="330" loading="lazy" decoding="async" />
+      <img src={image} alt={alt} width="610" height="435" loading="lazy" decoding="async" />
     </a>
     <div>
       <h2>Valentine Cards for Kids</h2>

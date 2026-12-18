@@ -400,7 +400,7 @@ h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); margin: 0 0 0.35rem; }
 
 .valentine-sheet {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1fr);
   gap: 0.85rem;
   align-items: center;
   max-width: 28rem;
@@ -414,9 +414,6 @@ h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); margin: 0 0 0.35rem; }
 .valentine-sheet-art {
   display: block;
   line-height: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--line);
 }
 
 .valentine-sheet-art img {
@@ -639,6 +636,11 @@ h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); margin: 0 0 0.35rem; }
   .book-offer-mobile .book-offer > p { grid-column: 2; font-size: 0.82rem; }
   .book-offer-mobile .book-offer-actions { grid-column: 2; grid-template-columns: 1fr; gap: 0.35rem; margin-top: 0.55rem; }
   .book-offer-mobile .book-offer-actions .btn { font-size: 0.78rem; padding: 0.45rem 0.4rem; }
+  .valentine-hub-mobile .book-offer { grid-template-columns: 168px minmax(0, 1fr); column-gap: 0.85rem; }
+  .valentine-hub-mobile .book-offer-cover { width: 168px; }
+  .valentine-hub-mobile .book-offer h2 { font-size: 1.15rem; }
+  .valentine-hub-mobile .book-offer > p { font-size: 0.98rem; line-height: 1.35; }
+  .valentine-hub-mobile .book-offer-actions .btn { font-size: 0.95rem; padding: 0.45rem 0.8rem; }
 }
 
 

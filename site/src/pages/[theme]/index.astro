@@ -133,7 +133,7 @@ const jsonLd = {
       <p class="eyebrow">{themeEyebrow}</p>
       <h1>{theme.data.title}</h1>
       <p class="lede">{theme.data.tagline}</p>
-      {theme.id === 'valentines-day-coloring-pages' && <div class="book-offer-mobile"><ValentineSetBanner variant="hub" /></div>}
+      {theme.id === 'valentines-day-coloring-pages' && <div class="book-offer-mobile valentine-hub-mobile"><ValentineSetBanner variant="hub" /></div>}
       {book && <div class="book-offer-mobile"><BookOffer book={book} /></div>}
       {groupedByAge ? (
         ageGroups.map((band) => (
