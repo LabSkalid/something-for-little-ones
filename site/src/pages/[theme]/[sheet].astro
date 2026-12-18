@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SheetCard from '../../components/SheetCard.astro';
+import ValentineSetBanner from '../../components/ValentineSetBanner.astro';
 import { bookForTheme } from '../../lib/books';
 import { sheetAssets, sheetPath, themePath } from '../../lib/paths';
 import { breadcrumbLd, founderId, publisherRef } from '../../lib/schema';
@@ -105,6 +106,7 @@ const jsonLd = {
             <a class="btn" href={assets.letter} download={`${sheet.data.title} - US Letter.pdf`} data-coloring-download="letter" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download US Letter</a>
             <a class="btn btn-ghost" href={assets.a4} download={`${sheet.data.title} - A4.pdf`} data-coloring-download="a4" data-coloring-theme={theme.id} data-coloring-sheet={sheet.data.slug}>Download A4</a>
           </div>
+          {theme.id === 'valentines-day-coloring-pages' && <ValentineSetBanner variant="sheet" />}
           {book && (
             <aside class="sheet-book">
               <a class="sheet-book-cover" href={book.kofiUrl} target="_blank" rel="noopener" data-book-store="kofi" data-book-id={book.id} data-book-place="sheet">
