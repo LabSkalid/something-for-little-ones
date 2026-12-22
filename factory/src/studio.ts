@@ -59,7 +59,7 @@ import { reorderKdpPdf } from './kdp-reorder.ts';
 import { produce } from './produce.ts';
 import { redraw } from './redraw.ts';
 import { listRefitSheets, refitFromSite } from './refit-site.ts';
-import { findColorPairs, renderColorVideos, type ColorVideoOrder } from './color-video.ts';
+import { findColorPairs, renderColorVideos, type ColorVideoOrder, type ColorVideoSize } from './color-video.ts';
 import sharp from 'sharp';
 import { briefsRoot, factoryRoot, pinRoot, printRoot, sheetContentRoot, themeContentRoot } from './paths.ts';
 
@@ -385,6 +385,13 @@ function previewDraw(body: {
   const prompt = coloringPrompt(style, subject, 'easy', age, body.layout !== undefined ? String(body.layout) : undefined);
   const warning = /dinosaur|динозавр/i.test(prompt) ? 'В этом тексте есть динозавр. Уберите слово, потом сохраните.' : '';
   return { prompt, warning };
+}
+
+function cleanPath(value: unknown) {
+  return String(value ?? '')
+    .trim()
+    .replace(/^["']+|["']+$/g, '')
+    .trim();
 }
 
 function send(res: http.ServerResponse, status: number, body: unknown, type = 'application/json') {
@@ -1494,9 +1501,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/color-videos/preview') {
       const body = await readBody(req);
-      const lineDir = String(body.lineDir ?? '').trim();
+      const lineDir = cleanPath(body.lineDir);
       if (!lineDir) throw new Error('Укажите папку с контурами.');
-      const colorDir = String(body.colorDir ?? '').trim();
+      const colorDir = cleanPath(body.colorDir);
       const { pairs, notes } = await findColorPairs(lineDir, colorDir || undefined);
       return send(res, 200, {
         pairs: pairs.map((pair) => ({
@@ -1509,13 +1516,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/color-videos') {
       const body = await readBody(req);
-      const lineDir = String(body.lineDir ?? '').trim();
+      const lineDir = cleanPath(body.lineDir);
       if (!lineDir) throw new Error('Укажите папку с контурами.');
-      const colorDir = String(body.colorDir ?? '').trim();
-      const outDir = String(body.outDir ?? '').trim();
+      const colorDir = cleanPath(body.colorDir);
+      const outDir = cleanPath(body.outDir);
       const seconds = Number(body.seconds ?? 10);
       const orderRaw = String(body.order ?? 'diagonal');
       const order: ColorVideoOrder = orderRaw === 'down' || orderRaw === 'size' ? orderRaw : 'diagonal';
+      const size: ColorVideoSize = body.size === 'story' ? 'story' : 'pin';
+      const audioPath = cleanPath(body.audio);
+      const backgroundPath = cleanPath(body.background);
+      const { pairs } = await findColorPairs(lineDir, colorDir || undefined);
+      if (!pairs.length) throw new Error('Пар не нашлось. Проверьте пути к папкам.');
       startJob('Ролики раскрашивания', async () => {
         await renderColorVideos({
           lineDir,
@@ -1523,6 +1535,9 @@ const server = http.createServer(async (req, res) => {
           outDir: outDir || undefined,
           seconds: Number.isFinite(seconds) ? seconds : 10,
           order,
+          size,
+          audioPath: audioPath || undefined,
+          backgroundPath: backgroundPath || undefined,
         });
       });
       return send(res, 202, { ok: true });

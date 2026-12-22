@@ -76,8 +76,9 @@ const help = `Фабрика раскрасок.
       Ролики появления цвета, без модели. По умолчанию 10 секунд, в factory/out/color-videos.
       Одна папка с парами имя-line / имя-color или с подпапками line и color:
       npm run color-videos -- --line="D:\\COLORING\\Book"
-      Порядок: diagonal (по умолчанию), down, size.
-      npm run color-videos -- --line="..." --color="..." --seconds=10 --order=diagonal --out="D:\\out"
+      Размер: pin (1000×1500, по умолчанию) или story (1080×1920).
+      Музыка — первые секунды файла, по длине ролика:
+      npm run color-videos -- --line="..." --color="..." --seconds=10 --size=pin --audio="D:\\MUSIC\\soft.mp3"
 
   npm run kdp -- --folder="D:\\COLORING\\Garden\\SVG" --title="Adorable Garden Coloring Book"
       Собрать один PDF интерьера для Amazon KDP (8.5×11, без bleed, без футера сайта).
@@ -222,12 +223,18 @@ async function main() {
     const secondsArg = rest.find((arg) => arg.startsWith('--seconds='))?.slice('--seconds='.length);
     const orderArg = rest.find((arg) => arg.startsWith('--order='))?.slice('--order='.length);
     const order = orderArg === 'down' || orderArg === 'size' ? orderArg : 'diagonal';
+    const sizeArg = rest.find((arg) => arg.startsWith('--size='))?.slice('--size='.length);
+    const audio = rest.find((arg) => arg.startsWith('--audio='))?.slice('--audio='.length);
+    const background = rest.find((arg) => arg.startsWith('--bg='))?.slice('--bg='.length);
     await renderColorVideos({
       lineDir: line,
       colorDir: color,
       outDir,
       seconds: secondsArg ? Number(secondsArg) : 10,
       order,
+      size: sizeArg === 'story' ? 'story' : 'pin',
+      audioPath: audio,
+      backgroundPath: background,
     });
     return;
   }

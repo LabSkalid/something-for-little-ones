@@ -521,9 +521,9 @@
     <div class="note">
       <strong>Ролик, как страница закрашивается</strong>
       <ol>
-        <li>Нужны две картинки одной страницы: чёрный контур и уже закрашенная. Модель не вызывается.</li>
+        <li>Нужны контур и цветная картинка той же страницы. В ролик переносятся краски с цветной картинки, чёрный контур остаётся сверху. Размер файла подгоняется автоматически.</li>
         <li>Две папки с одинаковыми именами файлов, или одна папка с парами <code>имя-line.png</code> и <code>имя-color.png</code>, или подпапки <code>line</code> и <code>color</code>.</li>
-        <li>Цвет заполняет замкнутые области примерно за 10 секунд. Линии контура остаются сверху. В конце кадр чуть держится на готовой картинке.</li>
+        <li>Ролик вертикальный, как пин: страница по центру на белом. Музыка необязательна — берутся первые секунды файла, столько же, сколько длится ролик.</li>
       </ol>
     </div>
     <label for="video-line">Папка с контурами</label>
@@ -539,15 +539,24 @@
         <input id="video-seconds" type="number" min="2" max="30" value="10">
       </div>
       <div>
-        <label for="video-order">Порядок закраски</label>
-        <select id="video-order">
-          <option value="diagonal">По диагонали, сверху слева</option>
-          <option value="down">Сверху вниз</option>
-          <option value="size">Сначала мелкие области</option>
+        <label for="video-size">Размер кадра</label>
+        <select id="video-size">
+          <option value="pin">1000×1500, как пины</option>
+          <option value="story">1080×1920, на весь телефон</option>
         </select>
       </div>
     </div>
-    <p class="hint">Крупный фон закрашивается последним. Длинная сторона кадра — 1080 пикселей.</p>
+    <label for="video-order">Порядок закраски</label>
+    <select id="video-order">
+      <option value="diagonal">По диагонали, сверху слева</option>
+      <option value="down">Сверху вниз</option>
+      <option value="size">Сначала мелкие области</option>
+    </select>
+    <label for="video-audio">Музыка, если нужна</label>
+    <input id="video-audio" placeholder="D:\MUSIC\soft.mp3">
+    <label for="video-bg">Фон под страницей, если нужен</label>
+    <input id="video-bg" placeholder="D:\COLORING\pin-bg.png">
+    <p class="hint">Без фона страница заполняет весь кадр, белых полей нет. С фоном (PNG или JPG) страница чуть меньше и стоит на нём. Музыка — mp3, m4a или wav, начало файла на длину ролика, последние 2 секунды затихают.</p>
     <div class="row">
       <button id="video-preview" class="quiet" type="button">Показать пары</button>
       <button id="video-run" type="button">Собрать ролики</button>
@@ -1199,19 +1208,43 @@
   });
 
   document.querySelector('#video-run').addEventListener('click', async () => {
-    const response = await fetch('/api/color-videos', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        lineDir: document.querySelector('#video-line').value.trim(),
-        colorDir: document.querySelector('#video-color').value.trim(),
-        outDir: document.querySelector('#video-out').value.trim(),
-        seconds: Number(document.querySelector('#video-seconds').value || 10),
-        order: document.querySelector('#video-order').value,
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) logEl.textContent = data.error || 'Не удалось запустить ролики.';
+    const box = document.querySelector('#video-pairs');
+    const button = document.querySelector('#video-run');
+    button.disabled = true;
+    box.textContent = 'Проверяю папки…';
+    logEl.textContent = 'Запускаю ролики…';
+    try {
+      const response = await fetch('/api/color-videos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lineDir: document.querySelector('#video-line').value.trim(),
+          colorDir: document.querySelector('#video-color').value.trim(),
+          outDir: document.querySelector('#video-out').value.trim(),
+          seconds: Number(document.querySelector('#video-seconds').value || 10),
+          order: document.querySelector('#video-order').value,
+          size: document.querySelector('#video-size').value,
+          audio: document.querySelector('#video-audio').value.trim(),
+          background: document.querySelector('#video-bg').value.trim(),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = data.error || 'Не удалось запустить ролики.';
+        box.textContent = message;
+        logEl.textContent = message;
+        return;
+      }
+      box.textContent = 'Сборка идёт. Ход — слева. Если страница открыта давно, закройте фабрику и откройте снова.';
+      wasRunning = true;
+      await poll();
+    } catch (error) {
+      const message = error.message || String(error);
+      box.textContent = message;
+      logEl.textContent = message;
+    } finally {
+      button.disabled = false;
+    }
   });
 
   document.querySelectorAll('.tab').forEach((tab) => {
@@ -2566,11 +2599,10 @@
   let sessionRestored = false;
   async function poll() {
     const data = await fetch('/api/job').then((res) => res.json());
-    if (data.running || wasRunning) {
-      if (data.log?.length) {
-        logEl.textContent = data.log.join('\n');
-        logEl.scrollTop = logEl.scrollHeight;
-      }
+    const logText = (data.log || []).join('\n');
+    if (logText && (data.running || wasRunning)) {
+      logEl.textContent = logText;
+      logEl.scrollTop = logEl.scrollHeight;
     }
     if (!sessionRestored) {
       sessionRestored = true;
