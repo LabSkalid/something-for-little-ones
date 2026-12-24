@@ -79,7 +79,7 @@ npm run produce -- briefs/garden-coloring-pages.yaml
 
 Вкладка **Пины**. Картинки пинов фабрика рисует из уже залитых листов (локально, Sharp), не вызывает модель картинок.
 
-1. У темы **1. Собрать пины** — PNG + JPEG 1000×1500 в `site\public\pins`. Бандл — сетка 9 листов (сколько полных девяток, столько пинов). Можно и одиночные. Строки в `pins.csv` появляются сами.
+1. У темы **1. Собрать пины** — PNG + JPEG 1000×1500 в `site\public\pins`. Бандл — сетка 9 листов (сколько полных девяток, столько пинов). Есть ещё сетка 4: шапка, четыре листа, внизу FREE PRINTABLES. Обводка тонкая и скруглённая, только вокруг картинок; цвет выбирается в окне. Для одиночных с бейджем можно выбрать плашку PNG. Новые плашки: `factory/assets/pin-badge-имя.png` или `factory/assets/badges/*.png`. Строки в `pins.csv` появляются сами.
 2. **2. Тексты** — заголовки и описания для Pinterest (текстовая модель). Можно пропустить.
 3. **3. В таблицу** у этой темы:
    - дописывает пустые тексты пинов этой темы (текстовая модель, только пустые поля);
@@ -188,10 +188,10 @@ rclone copy "D:\KIDS\site\public\print\animal-coloring-pages" r2:sfl-files/print
 
 | Переменная | Зачем | По умолчанию |
 | --- | --- | --- |
-| `OPENROUTER_IMAGE_MODEL` | Новые рисунки с нуля | `openai/gpt-image-2` |
+| `OPENROUTER_IMAGE_MODEL` | Новые рисунки с нуля. В фабрике на вкладке «Рисовать» можно переключить GPT Image 2 или Grok Imagine 2.0 | `openai/gpt-image-2` |
 | `OPENROUTER_IMAGE_QUALITY` | Качество картинки | `medium` |
-| `OPENROUTER_EDIT_IMAGE_MODEL` | Правка существующей картинки | `openai/gpt-image-1` |
-| `OPENROUTER_TEXT_MODEL` | Тексты (пины, план книги, мета) | `google/gemini-2.5-flash` |
+| `OPENROUTER_EDIT_IMAGE_MODEL` | Правка существующей картинки | `openai/gpt-image-2` |
+| `OPENROUTER_TEXT_MODEL` | Тексты (пины, план книги, мета) | `google/gemini-3.5-flash-lite` |
 | `OPENROUTER_VISION_MODEL` | Посмотреть картинку и назвать | тот же текстовый, если не задан |
 
 Картинки (дорого) ≫ vision/текст (дешево).

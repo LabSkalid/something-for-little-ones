@@ -1,5 +1,6 @@
 import { readSite } from './brand.ts';
 import { ageLayout } from './draw-prompts.ts';
+import { currentImageModel } from './image-model.ts';
 
 type ImagePayload = {
   data?: { b64_json?: string; url?: string }[];
@@ -104,7 +105,7 @@ async function withImageRetry<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export async function chat(system: string, user: string, temperature = 0.6) {
-  const model = process.env.OPENROUTER_TEXT_MODEL || 'google/gemini-2.5-flash';
+  const model = process.env.OPENROUTER_TEXT_MODEL || 'google/gemini-3.5-flash-lite';
   const json = (await post('chat/completions', {
     model,
     temperature,
@@ -123,7 +124,7 @@ export async function visionChat(system: string, user: string, imagePng: Buffer,
   const model =
     process.env.OPENROUTER_VISION_MODEL ||
     process.env.OPENROUTER_TEXT_MODEL ||
-    'google/gemini-2.5-flash';
+    'google/gemini-3.5-flash-lite';
   const json = (await post('chat/completions', {
     model,
     temperature: 0.3,
@@ -149,7 +150,7 @@ export async function visionChat(system: string, user: string, imagePng: Buffer,
 
 /** Edit an existing image using it as a visual reference (image-to-image). */
 export async function editColoringPage(sourcePng: Buffer, prompt: string) {
-  const model = process.env.OPENROUTER_EDIT_IMAGE_MODEL || 'openai/gpt-image-1';
+  const model = process.env.OPENROUTER_EDIT_IMAGE_MODEL || 'openai/gpt-image-2';
   const quality = process.env.OPENROUTER_IMAGE_QUALITY || 'medium';
   const json = (await withImageRetry(() => post('images', {
     model,
@@ -173,8 +174,9 @@ export async function editColoringPage(sourcePng: Buffer, prompt: string) {
   throw new Error('В ответе OpenRouter нет отредактированной картинки.');
 }
 
-export async function generateColoringPage(prompt: string, references: Buffer[] = [], model = process.env.OPENROUTER_IMAGE_MODEL || 'openai/gpt-image-2') {
+export async function generateColoringPage(prompt: string, references: Buffer[] = [], model = currentImageModel()) {
   const quality = process.env.OPENROUTER_IMAGE_QUALITY || 'medium';
+  const grok = model.startsWith('x-ai/grok-imagine');
   const json = (await withImageRetry(() => post('images', {
     model,
     prompt,
@@ -186,8 +188,8 @@ export async function generateColoringPage(prompt: string, references: Buffer[] 
     } : {}),
     aspect_ratio: '2:3',
     resolution: '1K',
-    quality,
-    output_format: 'png',
+    quality: grok && quality === 'high' ? 'medium' : quality,
+    ...(grok ? {} : { output_format: 'png' }),
     n: 1,
   }, IMAGE_TIMEOUT_MS))) as ImagePayload;
   if (json.error?.message) throw new Error(json.error.message);

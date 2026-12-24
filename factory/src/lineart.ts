@@ -13,6 +13,7 @@ export async function toLineArt(input: Buffer) {
 
 export async function fitPortrait(input: Buffer, width = 1600, height = 2000) {
   return sharp(input)
+    .flatten({ background: '#ffffff' })
     .trim({ background: '#ffffff', threshold: 12 })
     .extend({ top: 40, bottom: 40, left: 40, right: 40, background: '#ffffff' })
     .resize(width, height, { fit: 'contain', background: '#ffffff' })

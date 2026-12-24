@@ -43,6 +43,10 @@ const help = `Фабрика раскрасок.
       npm run pins -- christmas-coloring-pages --accent=#1d7ad6
       Одиночные с бейджем (не трогает обычные …-slug.png):
       npm run pins -- halloween-coloring-pages --mode=single --single=badge
+      Другая плашка: --badge=red  (файл factory/assets/pin-badge-red.png)
+      Сетка 4 без обводки / с тонкой скруглённой обводкой вокруг картинок:
+      npm run pins -- halloween-coloring-pages --mode=collection --bundle=quad
+      npm run pins -- halloween-coloring-pages --mode=collection --bundle=quad --outline --outline-color=#c45c26
 
   npm run produce -- briefs/animal-coloring-pages.yaml
       По заданию дорисовать новые страницы и положить их на сайт.
@@ -91,7 +95,7 @@ const help = `Фабрика раскрасок.
 
 Ключ один: factory/.env с OPENROUTER_API_KEY.
 Картинки: OPENROUTER_IMAGE_MODEL (по умолчанию openai/gpt-image-2).
-Текст: OPENROUTER_TEXT_MODEL (по умолчанию google/gemini-2.5-flash).
+Текст: OPENROUTER_TEXT_MODEL (по умолчанию google/gemini-3.5-flash-lite).
 Vision для названий стока: OPENROUTER_VISION_MODEL
 (по умолчанию тот же текстовый).
 Адрес внизу листа берётся из site/src/site.ts.
@@ -130,7 +134,11 @@ async function main() {
     const headingArg = rest.find((arg) => arg.startsWith('--heading='))?.slice('--heading='.length);
     const bundleArg = rest.find((arg) => arg.startsWith('--bundle='))?.slice('--bundle='.length);
     const collectionBundles =
-      bundleArg === 'classic' || bundleArg === 'overlay' || bundleArg === 'both' ? bundleArg : 'classic';
+      bundleArg === 'classic' || bundleArg === 'overlay' || bundleArg === 'both' || bundleArg === 'quad'
+        ? bundleArg
+        : 'classic';
+    const outlineColorArg = rest.find((arg) => arg.startsWith('--outline-color='))?.slice('--outline-color='.length);
+    const badgeArg = rest.find((arg) => arg.startsWith('--badge='))?.slice('--badge='.length);
     const overlayColorArg = rest
       .find((arg) => arg.startsWith('--overlay-color='))
       ?.slice('--overlay-color='.length);
@@ -156,8 +164,11 @@ async function main() {
       accent: accentArg && /^#[0-9a-fA-F]{6}$/i.test(accentArg) ? accentArg : undefined,
       collectionBundles,
       overlayColor,
+      quadOutline: rest.includes('--outline'),
+      quadOutlineColor: outlineColorArg,
       rebuildClassic: rest.includes('--rebuild-classic'),
       singleStyle,
+      badgeId: badgeArg || 'default',
     });
     return;
   }

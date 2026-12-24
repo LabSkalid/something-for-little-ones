@@ -21,7 +21,9 @@ import {
   type PinBuildOptions,
   type PinMode,
 } from './build-assets.ts';
-import { loadEnv } from './env.ts';
+import { loadEnv, saveEnvValue } from './env.ts';
+import { IMAGE_MODELS, currentImageModel, isImageModelId } from './image-model.ts';
+import { listBadgeOverlays } from './pins.ts';
 import {
   AGE_BANDS,
   type AgeBand,
@@ -59,7 +61,7 @@ import { reorderKdpPdf } from './kdp-reorder.ts';
 import { produce } from './produce.ts';
 import { redraw } from './redraw.ts';
 import { listRefitSheets, refitFromSite } from './refit-site.ts';
-import { findColorPairs, renderColorVideos, type ColorVideoOrder, type ColorVideoSize } from './color-video.ts';
+import { findColorPairs, renderColorVideos, renderRevealVideos, type ColorVideoOrder, type ColorVideoSize, type ColorStyle } from './color-video.ts';
 import sharp from 'sharp';
 import { briefsRoot, factoryRoot, pinRoot, printRoot, sheetContentRoot, themeContentRoot } from './paths.ts';
 
@@ -1381,7 +1383,7 @@ const server = http.createServer(async (req, res) => {
       const accent = /^#[0-9a-fA-F]{6}$/i.test(accentRaw) ? accentRaw : undefined;
       const bundleRaw = String(body.collectionBundles ?? 'classic');
       const collectionBundles =
-        bundleRaw === 'overlay' || bundleRaw === 'classic' || bundleRaw === 'both'
+        bundleRaw === 'overlay' || bundleRaw === 'classic' || bundleRaw === 'both' || bundleRaw === 'quad'
           ? bundleRaw
           : 'classic';
       const overlayRaw = String(body.overlayColor ?? 'random');
@@ -1404,11 +1406,14 @@ const server = http.createServer(async (req, res) => {
         heading: body.heading ? String(body.heading).trim() : undefined,
         collectionBundles,
         overlayColor,
+        quadOutline: Boolean(body.quadOutline),
+        quadOutlineColor: body.quadOutlineColor ? String(body.quadOutlineColor) : undefined,
         rebuildClassic: Boolean(body.rebuildClassic),
         singleStyle:
           body.singleStyle === 'badge' || body.singleStyle === 'both' || body.singleStyle === 'plain'
             ? body.singleStyle
             : 'plain',
+        badgeId: body.badgeId ? String(body.badgeId) : 'default',
       };
       const label = [
         theme ? `Пины ${theme}` : 'Пины всех подборок',
@@ -1419,6 +1424,14 @@ const server = http.createServer(async (req, res) => {
         mode === 'collection' || mode === 'both' ? `бандлы: ${collectionBundles}` : '',
         collectionBundles === 'overlay' || collectionBundles === 'both'
           ? `рамка ${overlayColor}`
+          : '',
+        collectionBundles === 'quad'
+          ? body.quadOutline
+            ? `обводка ${String(body.quadOutlineColor || '#1d7ad6')}`
+            : '4-up без обводки'
+          : '',
+        options.singleStyle === 'badge' || options.singleStyle === 'both'
+          ? `плашка ${options.badgeId || 'default'}`
           : '',
         mode === 'collection' || mode === 'both' ? 'старые бандлы не трогаю' : '',
         options.removeOld ? 'затереть одиночные' : '',
@@ -1479,6 +1492,29 @@ const server = http.createServer(async (req, res) => {
       });
       return send(res, 202, { ok: true });
     }
+    if (req.method === 'GET' && url.pathname === '/api/image-model') {
+      return send(res, 200, { model: currentImageModel(), models: IMAGE_MODELS });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/image-model') {
+      const body = await readBody(req);
+      const model = String(body.model ?? '').trim();
+      if (!isImageModelId(model)) throw new Error('Можно выбрать GPT Image 2 или Grok Imagine 2.0.');
+      saveEnvValue('OPENROUTER_IMAGE_MODEL', model);
+      console.log(`Модель рисунка: ${model}`);
+      return send(res, 200, { ok: true, model });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/pins/badges') {
+      return send(res, 200, { badges: listBadgeOverlays().map(({ id, label }) => ({ id, label })) });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/pins/badge-preview') {
+      const id = String(url.searchParams.get('id') ?? 'default');
+      const hit = listBadgeOverlays().find((item) => item.id === id);
+      if (!hit) return send(res, 404, { error: 'Нет такой плашки' });
+      const bytes = await fs.readFile(hit.file);
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      res.end(bytes);
+      return;
+    }
     if (req.method === 'GET' && url.pathname === '/api/draw-prompts') {
       return send(res, 200, {
         file: drawPromptFile,
@@ -1503,13 +1539,16 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const lineDir = cleanPath(body.lineDir);
       if (!lineDir) throw new Error('Укажите папку с контурами.');
-      const colorDir = cleanPath(body.colorDir);
+      const modeRaw = String(body.mode ?? 'paired');
+      const mode = modeRaw === 'line-only' ? 'line-only' : modeRaw === 'reveal' ? 'reveal' : 'paired';
+      const colorDir = mode === 'line-only' ? '' : cleanPath(body.colorDir);
       const { pairs, notes } = await findColorPairs(lineDir, colorDir || undefined);
       return send(res, 200, {
+        mode,
         pairs: pairs.map((pair) => ({
           name: pair.name,
           line: path.basename(pair.line),
-          color: path.basename(pair.color),
+          color: pair.color ? path.basename(pair.color) : '',
         })),
         notes,
       });
@@ -1518,7 +1557,11 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const lineDir = cleanPath(body.lineDir);
       if (!lineDir) throw new Error('Укажите папку с контурами.');
-      const colorDir = cleanPath(body.colorDir);
+      const modeRaw = String(body.mode ?? 'paired');
+      const mode = modeRaw === 'line-only' ? 'line-only' : modeRaw === 'reveal' ? 'reveal' : 'paired';
+      const colorDir = mode === 'line-only' ? '' : cleanPath(body.colorDir);
+      const styleRaw = String(body.style ?? 'pencil');
+      const style: ColorStyle = styleRaw === 'fill' ? 'fill' : 'pencil';
       const outDir = cleanPath(body.outDir);
       const seconds = Number(body.seconds ?? 10);
       const orderRaw = String(body.order ?? 'diagonal');
@@ -1526,10 +1569,16 @@ const server = http.createServer(async (req, res) => {
       const size: ColorVideoSize = body.size === 'story' ? 'story' : 'pin';
       const audioPath = cleanPath(body.audio);
       const backgroundPath = cleanPath(body.background);
+      const backgroundColorRaw = String(body.backgroundColor ?? '#f6d7dc').trim();
+      const backgroundColor = /^#[0-9a-f]{6}$/i.test(backgroundColorRaw) ? backgroundColorRaw : '#f6d7dc';
       const { pairs } = await findColorPairs(lineDir, colorDir || undefined);
       if (!pairs.length) throw new Error('Пар не нашлось. Проверьте пути к папкам.');
-      startJob('Ролики раскрашивания', async () => {
-        await renderColorVideos({
+      startJob(
+        mode === 'line-only'
+          ? `Ролики по чёрно-белым картинкам (${style === 'pencil' ? 'карандаш' : 'заливка'})`
+          : mode === 'reveal' ? 'Ролики — постепенное проявление цветного образца' : 'Ролики по цветному образцу',
+        async () => {
+        const videoOptions = {
           lineDir,
           colorDir: colorDir || undefined,
           outDir: outDir || undefined,
@@ -1538,7 +1587,11 @@ const server = http.createServer(async (req, res) => {
           size,
           audioPath: audioPath || undefined,
           backgroundPath: backgroundPath || undefined,
-        });
+          backgroundColor,
+          style,
+        };
+        if (mode === 'reveal') await renderRevealVideos(videoOptions);
+        else await renderColorVideos(videoOptions);
       });
       return send(res, 202, { ok: true });
     }

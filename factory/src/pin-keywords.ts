@@ -169,13 +169,17 @@ export function matchKeywords(pool: string[], sheets: PinSheetRef[], limit = 8) 
 }
 
 async function readGroupSlugs(themeId: string, filename: string) {
-  for (const file of ['collection-used.json', 'overlay-bundle-used.json']) {
-    const raw = JSON.parse(await fs.readFile(path.join(factoryRoot, 'scripts', file), 'utf8')) as Record<
-      string,
-      { filename: string; slugs: string[] }[]
-    >;
-    const hit = (raw[themeId] ?? []).find((entry) => entry.filename === filename);
-    if (hit) return hit.slugs;
+  for (const file of ['collection-used.json', 'overlay-bundle-used.json', 'quad-used.json', 'quad-outline-used.json']) {
+    try {
+      const raw = JSON.parse(await fs.readFile(path.join(factoryRoot, 'scripts', file), 'utf8')) as Record<
+        string,
+        { filename: string; slugs: string[] }[]
+      >;
+      const hit = (raw[themeId] ?? []).find((entry) => entry.filename === filename);
+      if (hit) return hit.slugs;
+    } catch {
+      // A style that has never been built has no used-file yet.
+    }
   }
   return null;
 }
@@ -203,7 +207,7 @@ export async function sheetsForPin(themeId: string, filename: string): Promise<P
     for (const slug of group) sheets.push(await readSheetRef(themeId, slug));
     return sheets;
   }
-  const slug = base.startsWith(`${themeId}-`) ? base.slice(themeId.length + 1).replace(/-badge$/i, '') : '';
-  if (!slug || /-collection-\d+$/i.test(base) || /-bundle-\d+$/i.test(base)) return [];
+  const slug = base.startsWith(`${themeId}-`) ? base.slice(themeId.length + 1).replace(/-badge(?:-[a-z0-9-]+)?$/i, '') : '';
+  if (!slug || /-collection-\d+$/i.test(base) || /-bundle-\d+$/i.test(base) || /-quad(?:-outline)?-\d+$/i.test(base)) return [];
   return [await readSheetRef(themeId, slug)];
 }

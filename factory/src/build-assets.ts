@@ -11,10 +11,13 @@ import { loadKeywordFile, matchKeywords, sheetsForPin } from './pin-keywords.ts'
 import {
   type BundleOverlayColor,
   BUNDLE_OVERLAY_COLORS,
+  badgeOverlayPath,
+  badgePinSuffix,
   renderBadgePin,
   renderCollectionPin,
   renderOverlayBundlePin,
   renderPin,
+  renderQuadPin,
 } from './pins.ts';
 import {
   artRoot,
@@ -42,8 +45,8 @@ type SheetData = {
 
 export type PinMode = 'collection' | 'single' | 'both';
 
-/** Classic 9-grid, overlay 4-grid, or both when building bundles. */
-export type CollectionBundleKind = 'classic' | 'overlay' | 'both';
+/** Classic 9-grid, overlay 4-grid, plain 4-up, or combinations. */
+export type CollectionBundleKind = 'classic' | 'overlay' | 'quad' | 'both';
 
 export type PinBuildOptions = {
   theme?: string;
@@ -62,10 +65,16 @@ export type PinBuildOptions = {
   collectionBundles?: CollectionBundleKind;
   /** Overlay frame color, or random with light balancing per theme run. */
   overlayColor?: BundleOverlayColor | 'random';
+  /** Draw a colored outline on 4-up pins. */
+  quadOutline?: boolean;
+  /** Outline color for 4-up pins. */
+  quadOutlineColor?: string;
   /** Clear classic collection slug memory for this theme (does not delete PNG). */
   rebuildClassic?: boolean;
   /** Plain singles, badge overlay singles, or both. Default plain. */
   singleStyle?: 'plain' | 'badge' | 'both';
+  /** Which badge PNG to stamp on singles. Default pin-badge.png. */
+  badgeId?: string;
 };
 
 export type PinCopyOnlyOptions = {
@@ -258,6 +267,14 @@ function isOverlayBundleFilename(name: string) {
   return /-bundle-\d+\.png$/i.test(name);
 }
 
+function isQuadFilename(name: string) {
+  return /-quad(?:-outline)?-\d+\.png$/i.test(name);
+}
+
+function isAnyBundleFilename(name: string) {
+  return isClassicCollectionFilename(name) || isOverlayBundleFilename(name) || isQuadFilename(name);
+}
+
 function collectionSets<T>(pages: T[]): T[][] {
   const groups: T[][] = [];
   for (let start = 0; start + 9 <= pages.length; start += 9) {
@@ -368,6 +385,8 @@ function themeIdFromPinFilename(filename: string) {
   const base = filename.replace(/\.png$/i, '');
   const overlay = base.match(/^(.*)-bundle-\d+$/i);
   if (overlay) return overlay[1];
+  const quad = base.match(/^(.*)-quad(?:-outline)?-\d+$/i);
+  if (quad) return quad[1];
   const collection = base.match(/^(.*)-collection-\d+$/i);
   if (collection) return collection[1];
   const dash = base.lastIndexOf('-');
@@ -379,13 +398,13 @@ function themeIdFromPinFilename(filename: string) {
 
 function sheetSlugFromPinFilename(filename: string, themeId: string) {
   const base = filename.replace(/\.png$/i, '');
-  if (/-collection-\d+$/i.test(base) || /-bundle-\d+$/i.test(base)) return null;
+  if (/-collection-\d+$/i.test(base) || /-bundle-\d+$/i.test(base) || /-quad(?:-outline)?-\d+$/i.test(base)) return null;
   if (!base.startsWith(`${themeId}-`)) return null;
-  return base.slice(themeId.length + 1).replace(/-badge$/i, '');
+  return base.slice(themeId.length + 1).replace(/-badge(?:-[a-z0-9-]+)?$/i, '');
 }
 
 function isBadgePinFilename(name: string) {
-  return /-badge\.(png|jpe?g)$/i.test(name);
+  return /-badge(?:-[a-z0-9-]+)?\.(png|jpe?g)$/i.test(name);
 }
 
 async function loadThemeMeta(themeId: string) {
@@ -667,7 +686,9 @@ function pinMatchesType(name: string, themeId: string, mode: PinMode) {
   if (!name.startsWith(`${themeId}-`)) return false;
   if (!/\.(png|jpg)$/i.test(name)) return false;
   const isBundle =
-    /-collection-\d+\.(png|jpg)$/i.test(name) || /-bundle-\d+\.(png|jpg)$/i.test(name);
+    /-collection-\d+\.(png|jpg)$/i.test(name) ||
+    /-bundle-\d+\.(png|jpg)$/i.test(name) ||
+    /-quad(?:-outline)?-\d+\.(png|jpg)$/i.test(name);
   if (mode === 'collection') return isBundle;
   if (mode === 'single') return !isBundle && !isBadgePinFilename(name);
   return true;
@@ -705,6 +726,8 @@ async function removeThemePins(themeId: string, mode: PinMode) {
 
 const collectionUsedFile = path.join(factoryRoot, 'scripts', 'collection-used.json');
 const overlayBundleUsedFile = path.join(factoryRoot, 'scripts', 'overlay-bundle-used.json');
+const quadUsedFile = path.join(factoryRoot, 'scripts', 'quad-used.json');
+const quadOutlineUsedFile = path.join(factoryRoot, 'scripts', 'quad-outline-used.json');
 const queueBlockFile = path.join(factoryRoot, 'scripts', 'pin-queue-block.txt');
 
 async function walkPinNames(dir: string): Promise<string[]> {
@@ -921,6 +944,54 @@ async function nextOverlayBundleIndex(themeId: string): Promise<number> {
   return numbers.length ? Math.max(...numbers) + 1 : 1;
 }
 
+async function readQuadUsedSlugs(themeId: string, outline: boolean): Promise<Set<string>> {
+  const file = outline ? quadOutlineUsedFile : quadUsedFile;
+  let data: Record<string, { filename: string; slugs: string[] }[]> = {};
+  try {
+    data = JSON.parse(await fs.readFile(file, 'utf8')) as Record<string, { filename: string; slugs: string[] }[]>;
+  } catch {
+    return new Set();
+  }
+  const raw = data[themeId] ?? [];
+  const used = new Set<string>();
+  const kept: { filename: string; slugs: string[] }[] = [];
+  for (const rec of raw) {
+    if (await pinNameExists(rec.filename)) {
+      kept.push(rec);
+      for (const slug of rec.slugs) used.add(slug);
+    }
+  }
+  if (kept.length !== raw.length) {
+    data[themeId] = kept;
+    await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  }
+  return used;
+}
+
+async function addQuadUsedSlugs(themeId: string, filename: string, slugs: string[], outline: boolean) {
+  const file = outline ? quadOutlineUsedFile : quadUsedFile;
+  let data: Record<string, { filename: string; slugs: string[] }[]> = {};
+  try {
+    data = JSON.parse(await fs.readFile(file, 'utf8')) as Record<string, { filename: string; slugs: string[] }[]>;
+  } catch {
+    data = {};
+  }
+  const records = [...(data[themeId] ?? [])].filter((entry) => entry.filename !== filename);
+  records.push({ filename, slugs });
+  data[themeId] = records;
+  await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
+async function nextQuadIndex(themeId: string, outline: boolean): Promise<number> {
+  const names = await walkPinNames(pinRoot);
+  const kind = outline ? 'quad-outline' : 'quad';
+  const numbers = names
+    .map((name) => name.match(new RegExp(`^${themeId}-${kind}-(\\d+)\\.(png|jpe?g)$`, 'i'))?.[1])
+    .filter(Boolean)
+    .map(Number);
+  return numbers.length ? Math.max(...numbers) + 1 : 1;
+}
+
 /** Filenames that must never be copied into the Make sheet. */
 export async function readQueueBlock(): Promise<Set<string>> {
   try {
@@ -947,12 +1018,14 @@ const shippedPinsFile = path.join(factoryRoot, 'scripts', 'pins-shipped.json');
 
 export type ShippedPin = {
   filename: string;
-  kind: 'classic' | 'overlay' | 'single';
+  kind: 'classic' | 'overlay' | 'quad' | 'quad-outline' | 'single';
   slugs: string[];
 };
 
 function shippedKind(filename: string): ShippedPin['kind'] {
   if (/-bundle-\d+\.png$/i.test(filename)) return 'overlay';
+  if (/-quad-outline-\d+\.png$/i.test(filename)) return 'quad-outline';
+  if (/-quad-\d+\.png$/i.test(filename)) return 'quad';
   if (/-collection-\d+\.png$/i.test(filename)) return 'classic';
   return 'single';
 }
@@ -972,7 +1045,14 @@ async function slugsRecordedFor(filename: string, kind: ShippedPin['kind']): Pro
     const slug = sheetSlugFromPinFilename(filename, themeId);
     return slug ? [slug] : [];
   }
-  const file = kind === 'classic' ? collectionUsedFile : overlayBundleUsedFile;
+  const file =
+    kind === 'classic'
+      ? collectionUsedFile
+      : kind === 'overlay'
+        ? overlayBundleUsedFile
+        : kind === 'quad-outline'
+          ? quadOutlineUsedFile
+          : quadUsedFile;
   try {
     const data = JSON.parse(await fs.readFile(file, 'utf8')) as Record<
       string,
@@ -1009,7 +1089,7 @@ export async function rememberShippedPins(filenames: string[]) {
   return added;
 }
 
-export async function shippedSlugSet(themeId: string, kind: 'classic' | 'overlay'): Promise<Set<string>> {
+export async function shippedSlugSet(themeId: string, kind: ShippedPin['kind']): Promise<Set<string>> {
   const slugs = new Set<string>();
   for (const pin of await readShippedPins()) {
     if (pin.kind !== kind) continue;
@@ -1079,7 +1159,14 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
   const buildOverlay =
     (mode === 'collection' || mode === 'both') &&
     (collectionBundles === 'overlay' || collectionBundles === 'both');
+  const buildQuad = (mode === 'collection' || mode === 'both') && collectionBundles === 'quad';
+  const quadOutline = Boolean(options.quadOutline);
+  const quadOutlineColor =
+    options.quadOutlineColor && /^#[0-9a-fA-F]{6}$/.test(options.quadOutlineColor)
+      ? options.quadOutlineColor
+      : '#1d7ad6';
   const singleStyle = options.singleStyle ?? 'plain';
+  const badgeId = (options.badgeId || 'default').trim() || 'default';
   const buildPlain = (mode === 'single' || mode === 'both') && (singleStyle === 'plain' || singleStyle === 'both');
   const buildBadge = (mode === 'single' || mode === 'both') && (singleStyle === 'badge' || singleStyle === 'both');
 
@@ -1093,6 +1180,7 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
   let badgePins = 0;
   let collections = 0;
   let overlayBundles = 0;
+  let quadPins = 0;
   const skipped: string[] = [];
   const overlayColorCounts = Object.fromEntries(
     BUNDLE_OVERLAY_COLORS.map((color) => [color, 0]),
@@ -1101,6 +1189,8 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
     `pins: local composites only, no image model; mode=${mode}` +
       (buildClassic ? '; classic 9-grid' : '') +
       (buildOverlay ? `; overlay 4-grid (color=${overlayColorChoice})` : '') +
+      (buildQuad ? `; 4-up${quadOutline ? ` outline ${quadOutlineColor}` : ' no outline'}` : '') +
+      (buildBadge ? `; badge ${badgeId}` : '') +
       (buildBadge ? '; badge singles' : '') +
       (buildPlain ? '; plain singles' : '') +
       (writeCopy ? '; Pinterest copy via text model' : ''),
@@ -1192,12 +1282,12 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
     }
     if (buildBadge) {
       for (const page of pages) {
-        const filename = `${themeId}-${page.slug}-badge.png`;
+        const filename = `${themeId}-${page.slug}${badgePinSuffix(badgeId)}.png`;
         if (shippedNames.has(filename.toLowerCase()) || existingPinNames.has(filename)) {
           console.log(`skip existing badge ${filename}`);
           continue;
         }
-        await pushSingle(page, filename, await renderBadgePin(page.image));
+        await pushSingle(page, filename, await renderBadgePin(page.image, badgeOverlayPath(badgeId)));
         badgePins += 1;
       }
     }
@@ -1290,6 +1380,53 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
         overlayBundles += 1;
         await addOverlayUsedSlugs(themeId, filename, group.map((page) => page.slug));
         console.log(`pin ${filename} (overlay ${overlay})`);
+      }
+    }
+
+    if (buildQuad) {
+      const used = await readQuadUsedSlugs(themeId, quadOutline);
+      for (const slug of await shippedSlugSet(themeId, quadOutline ? 'quad-outline' : 'quad')) used.add(slug);
+      const fresh = pages.filter((page) => !used.has(page.slug));
+      const already = pages.length - fresh.length;
+      if (already) console.log(`${themeId}: ${already} лист(ов) уже в 4-up, заново не собираю`);
+      const groups = overlayBundleSets(fresh);
+      if (!groups.length) {
+        skipped.push(`${themeId} 4-up (${fresh.length} new sheets)`);
+        console.log(`skip 4-up ${themeId}: need 4 new sheets, have ${fresh.length}`);
+      } else if (fresh.length % 4) {
+        console.log(`${themeId}: ${fresh.length % 4} leftover sheet(s) not used (need groups of 4)`);
+      }
+      let nextQuadNumber = await nextQuadIndex(themeId, quadOutline);
+      const kind = quadOutline ? 'quad-outline' : 'quad';
+      for (const group of groups) {
+        let filename = `${themeId}-${kind}-${nextQuadNumber}.png`;
+        while (await pinNameExists(filename)) {
+          nextQuadNumber += 1;
+          filename = `${themeId}-${kind}-${nextQuadNumber}.png`;
+        }
+        nextQuadNumber += 1;
+        const png = await renderQuadPin({
+          images: group.map((page) => page.image),
+          outlineColor: quadOutline ? quadOutlineColor : null,
+          brand: site.name,
+          title: heading,
+          accent,
+        });
+        await writePinFiles(filename, png);
+        const url = `${origin}/${themeId}/`;
+        themeRows.push({ filename, type: 'collection', title, url });
+        copyInputs.push({
+          filename,
+          type: 'collection',
+          themeTitle: title,
+          url,
+          sheetTitle: group.map((page) => page.title).join(', '),
+          sheetDescription: data.description ?? '',
+          age: [...new Set(group.map((page) => page.age).filter(Boolean))].join(', '),
+        });
+        quadPins += 1;
+        await addQuadUsedSlugs(themeId, filename, group.map((page) => page.slug), quadOutline);
+        console.log(`pin ${filename}${quadOutline ? ` (outline ${quadOutlineColor})` : ''}`);
       }
     }
 
@@ -1386,11 +1523,12 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
       if (!themeId && mode === 'both') return false;
       const isClassic = isClassicCollectionFilename(row.filename);
       const isOverlay = isOverlayBundleFilename(row.filename);
-      const isBundle = isClassic || isOverlay;
+      const isQuad = isQuadFilename(row.filename);
+      const isBundle = isClassic || isOverlay || isQuad;
       if ((mode === 'collection' || mode === 'both') && isBundle) {
-        if (buildClassic && buildOverlay) return !rebuilt.has(row.filename);
         if (buildClassic && isClassic) return !rebuilt.has(row.filename);
         if (buildOverlay && isOverlay) return !rebuilt.has(row.filename);
+        if (buildQuad && isQuad) return !rebuilt.has(row.filename);
         return true;
       }
       if ((mode === 'single' || mode === 'both') && !isBundle) {
@@ -1411,7 +1549,7 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
     );
   }
   console.log(
-    `pins done: ${singles} single, ${badgePins} badge, ${collections} classic collection, ${overlayBundles} overlay bundle` +
+    `pins done: ${singles} single, ${badgePins} badge, ${collections} classic collection, ${overlayBundles} overlay bundle, ${quadPins} 4-up` +
       (skipped.length ? `; skipped: ${skipped.join(', ')}` : ''),
   );
   console.log(`manifest: ${path.join(pinRoot, 'pins.csv')}`);

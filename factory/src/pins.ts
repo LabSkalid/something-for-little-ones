@@ -408,6 +408,136 @@ export async function renderOverlayBundlePin(options: { images: Buffer[]; overla
 
 const badgeOverlayFile = path.join(factoryRoot, 'assets', 'pin-badge.png');
 
+export type BadgeOverlay = { id: string; file: string; label: string };
+
+function badgeLabel(id: string) {
+  if (id === 'default') return 'Основная плашка';
+  return id.replace(/-/g, ' ');
+}
+
+/** Badge PNGs: assets/pin-badge.png, assets/pin-badge-*.png, and assets/badges/*.png. */
+export function listBadgeOverlays(): BadgeOverlay[] {
+  const found: BadgeOverlay[] = [];
+  const assets = path.join(factoryRoot, 'assets');
+  if (fs.existsSync(badgeOverlayFile)) {
+    found.push({ id: 'default', file: badgeOverlayFile, label: badgeLabel('default') });
+  }
+  if (fs.existsSync(assets)) {
+    for (const name of fs.readdirSync(assets)) {
+      const match = name.match(/^pin-badge-([a-z0-9-]+)\.png$/i);
+      if (!match) continue;
+      const id = match[1]!.toLowerCase();
+      found.push({ id, file: path.join(assets, name), label: badgeLabel(id) });
+    }
+  }
+  const extraDir = path.join(assets, 'badges');
+  if (fs.existsSync(extraDir)) {
+    for (const name of fs.readdirSync(extraDir)) {
+      if (!/\.png$/i.test(name)) continue;
+      const id = name.replace(/\.png$/i, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      if (!id || found.some((item) => item.id === id)) continue;
+      found.push({ id, file: path.join(extraDir, name), label: badgeLabel(id) });
+    }
+  }
+  return found;
+}
+
+export function badgeOverlayPath(id = 'default') {
+  const hit = listBadgeOverlays().find((item) => item.id === id);
+  if (!hit) throw new Error(`Нет плашки «${id}». Положите PNG в factory/assets как pin-badge.png или pin-badge-${id}.png.`);
+  return hit.file;
+}
+
+export function badgePinSuffix(id = 'default') {
+  return id === 'default' ? '-badge' : `-badge-${id}`;
+}
+
+/** 2×2 pin. Optional thin rounded outline around each drawing only. */
+export async function renderQuadPin(options: {
+  images: Buffer[];
+  outlineColor?: string | null;
+  brand: string;
+  title: string;
+  accent?: string;
+}) {
+  if (options.images.length < 4) throw new Error('A 4-up pin needs 4 drawings');
+  const outline = options.outlineColor && /^#[0-9a-fA-F]{6}$/.test(options.outlineColor) ? options.outlineColor : null;
+  const labelColor =
+    outline || (options.accent && /^#[0-9a-fA-F]{6}$/.test(options.accent) ? options.accent : '#b33b3b');
+  const wordmark = wordmarkFontFile();
+  const family = wordmark?.family ?? 'Fredoka';
+  const title = options.title.trim() || 'Coloring Pages';
+  const titleSize = fitLineSize(title, 900, 46, 32);
+  const pages = await Promise.all(
+    options.images.slice(0, 4).map(async (image) => {
+      const flat = await sharp(image).flatten({ background: '#ffffff' }).png().toBuffer();
+      const meta = await sharp(flat).metadata();
+      return { buf: flat, w: meta.width || 1, h: meta.height || 1 };
+    }),
+  );
+  const aspect = pages.reduce((sum, page) => sum + page.w / page.h, 0) / pages.length;
+  const gridTop = 172;
+  const gridBottom = 1392;
+  const gapX = 20;
+  const gapY = 18;
+  const maxGridW = 940;
+  let cellH = Math.floor((gridBottom - gridTop - gapY) / 2);
+  let cellW = Math.round(cellH * aspect);
+  if (cellW * 2 + gapX > maxGridW) {
+    cellW = Math.floor((maxGridW - gapX) / 2);
+    cellH = Math.round(cellW / aspect);
+  }
+  const gridW = cellW * 2 + gapX;
+  const gridH = cellH * 2 + gapY;
+  const originX = Math.round((PIN_W - gridW) / 2);
+  const originY = gridTop + Math.round((gridBottom - gridTop - gridH) / 2);
+  const cells = [
+    { x: originX, y: originY },
+    { x: originX + cellW + gapX, y: originY },
+    { x: originX, y: originY + cellH + gapY },
+    { x: originX + cellW + gapX, y: originY + cellH + gapY },
+  ];
+  const inset = outline ? 12 : 6;
+  const tiles = await Promise.all(
+    pages.map(async (page, index) => {
+      const png = await sharp(page.buf)
+        .resize(cellW - inset * 2, cellH - inset * 2, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+        .png()
+        .toBuffer();
+      const meta = await sharp(png).metadata();
+      const iw = meta.width ?? cellW;
+      const ih = meta.height ?? cellH;
+      const box = cells[index]!;
+      return {
+        input: png,
+        left: box.x + Math.round((cellW - iw) / 2),
+        top: box.y + Math.round((cellH - ih) / 2),
+      };
+    }),
+  );
+  const frames = outline
+    ? cells
+        .map(
+          (box) =>
+            `<rect x="${box.x + 2}" y="${box.y + 2}" width="${cellW - 4}" height="${cellH - 4}" rx="18" ry="18" fill="none" stroke="${outline}" stroke-width="4"/>`,
+        )
+        .join('')
+    : '';
+  const chromeSvg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${PIN_W}" height="${PIN_H}" viewBox="0 0 ${PIN_W} ${PIN_H}">
+  ${wordmarkSvg(options.brand, 68, 36, family)}
+  <text x="500" y="139" text-anchor="middle" font-family="${xml(family)}" font-size="${titleSize}" font-weight="700" fill="#1A1A1A">${xml(title)}</text>
+  ${frames}
+  <text x="500" y="1446" text-anchor="middle" font-family="${xml(family)}" font-size="32" font-weight="700" fill="${labelColor}" letter-spacing="1.4">FREE PRINTABLES</text>
+</svg>`;
+  return sharp({
+    create: { width: PIN_W, height: PIN_H, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } },
+  })
+    .composite([...tiles, { input: await rasterize(chromeSvg), left: 0, top: 0 }])
+    .png()
+    .toBuffer();
+}
+
 /** Single pin: drawing only, then the badge PNG (top tag + wordmark). No factory text. */
 export async function renderBadgePin(image: Buffer, overlayFile = badgeOverlayFile) {
   if (!fs.existsSync(overlayFile)) throw new Error(`Missing badge overlay: ${overlayFile}`);

@@ -446,6 +446,12 @@
 
   <section id="panel-draw" class="panel">
     <p>Только картинки для сайта (PNG/PDF). Новые рисунки и <strong>Перерисовать</strong> — платная модель. <strong>Убрать квадраты</strong> — бесплатно: letter PDF с сайта заново на лист, без ИИ. Пины и тексты Pinterest — на вкладке <strong>Пины</strong>.</p>
+    <label for="image-model">Модель рисунка</label>
+    <select id="image-model">
+      <option value="openai/gpt-image-2">GPT Image 2 — прежняя модель</option>
+      <option value="x-ai/grok-imagine-image-2.0">Grok Imagine 2.0 — чистый контур, плотность около 5–6</option>
+    </select>
+    <p class="hint">Выбор сохраняется в factory/.env. Сейчас можно вернуться на GPT Image 2 или переключить на Grok, которым получился сад с карпами.</p>
     <section id="themes-draw"></section>
     <h2>Заменить готовый рисунок</h2>
     <p class="hint">Загрузи готовую картинку. Фабрика создаст три файла для выбранного листа: PNG-превью сайта, PDF US Letter и PDF A4. Название, описание и другие тексты сайта останутся прежними.</p>
@@ -519,24 +525,56 @@
 
   <section id="panel-video" class="panel">
     <div class="note">
-      <strong>Ролик, как страница закрашивается</strong>
+      <strong>Ролики с постепенным раскрашиванием</strong>
       <ol>
-        <li>Нужны контур и цветная картинка той же страницы. В ролик переносятся краски с цветной картинки, чёрный контур остаётся сверху. Размер файла подгоняется автоматически.</li>
-        <li>Две папки с одинаковыми именами файлов, или одна папка с парами <code>имя-line.png</code> и <code>имя-color.png</code>, или подпапки <code>line</code> и <code>color</code>.</li>
-        <li>Ролик вертикальный, как пин: страница по центру на белом. Музыка необязательна — берутся первые секунды файла, столько же, сколько длится ролик.</li>
+        <li>«По цветному образцу — обычная заливка» переносит цвета образца на чёрно-белый контур, сохраняя линии.</li>
+        <li>«По цветному образцу — карандашная раскраска» переносит те же цвета, но показывает их появление карандашными штрихами.</li>
+        <li>«Только чёрно-белая картинка» самостоятельно подбирает цвета из палитры.</li>
+        <li>«Постепенное проявление» показывает готовый цветной образец через короткие карандашные штрихи. Цвет не переносится по областям и не распознаётся по объектам.</li>
       </ol>
     </div>
-    <label for="video-line">Папка с контурами</label>
+    <label for="video-mode">Режим создания</label>
+    <select id="video-mode">
+      <option value="paired">По цветному образцу — обычная заливка</option>
+      <option value="paired-pencil">По цветному образцу — карандашная раскраска</option>
+      <option value="reveal">По цветному образцу — постепенное проявление</option>
+      <option value="line-only">Только чёрно-белая картинка — своя палитра</option>
+    </select>
+    <label for="video-line">Папка с чёрно-белыми картинками / контурами</label>
     <input id="video-line" placeholder="D:\COLORING\Book\line">
-    <label for="video-color">Папка с цветными</label>
-    <input id="video-color" placeholder="Можно пусто, если пары лежат вместе">
-    <p class="hint">Пусто — фабрика ищет пары в первой папке или в подпапках line и color.</p>
+    <div id="video-color-wrap">
+      <label for="video-color">Папка с цветными образцами</label>
+      <input id="video-color" placeholder="Можно пусто, если пары лежат вместе">
+      <p class="hint">Пусто — фабрика ищет пары в первой папке или в подпапках line и color. В режиме карандашной раскраски цвета берутся из образца, а текстура создаётся штрихами.</p>
+    </div>
+    <div id="video-style-wrap" hidden>
+      <label for="video-style">Как раскрашивать чёрно-белую картинку</label>
+      <select id="video-style">
+        <option value="pencil">Цветные карандаши — видны штрихи</option>
+        <option value="fill">Сплошная цветная заливка</option>
+      </select>
+      <label>Палитра раскрашивания</label>
+      <div id="video-palette" class="row" style="gap:.45rem;flex-wrap:wrap;align-items:center">
+        <input type="color" class="video-palette-color" value="#f29aa3" aria-label="Цвет палитры 1" title="Цвет 1" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#f7d07a" aria-label="Цвет палитры 2" title="Цвет 2" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#9fd4b4" aria-label="Цвет палитры 3" title="Цвет 3" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#f6b894" aria-label="Цвет палитры 4" title="Цвет 4" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#9cc5ee" aria-label="Цвет палитры 5" title="Цвет 5" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#cfa8e3" aria-label="Цвет палитры 6" title="Цвет 6" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#f4b3cf" aria-label="Цвет палитры 7" title="Цвет 7" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <input type="color" class="video-palette-color" value="#c4e29a" aria-label="Цвет палитры 8" title="Цвет 8" style="width:2.7rem;height:2.7rem;padding:.15rem;cursor:pointer">
+        <button id="video-palette-reset" class="quiet" type="button">Вернуть палитру</button>
+      </div>
+      <p class="hint">Выбери цвета, которые фабрика будет использовать для отдельных областей. Например, убери фиолетовый и добавь оттенки кожи, коричневый для волос или нужные цвета одежды. Соседние области по возможности получают разные цвета. Крупный внешний фон и очень мелкие области остаются белыми.</p>
+      <p class="hint">Укажите именно папку с чёрно-белыми файлами, например подпапку line, а не общую папку, внутри которой одновременно лежат line и color.</p>
+    </div>
     <label for="video-out">Куда сохранить mp4</label>
     <input id="video-out" placeholder="D:\KIDS\factory\out\color-videos">
     <div class="two">
       <div>
         <label for="video-seconds">Секунды</label>
         <input id="video-seconds" type="number" min="2" max="30" value="10">
+        <p class="hint">В режиме постепенного проявления последние 2 секунды отведены мягкой финальной анимации готовой картинки; общая длительность ролика — не менее 10 секунд.</p>
       </div>
       <div>
         <label for="video-size">Размер кадра</label>
@@ -554,9 +592,14 @@
     </select>
     <label for="video-audio">Музыка, если нужна</label>
     <input id="video-audio" placeholder="D:\MUSIC\soft.mp3">
-    <label for="video-bg">Фон под страницей, если нужен</label>
-    <input id="video-bg" placeholder="D:\COLORING\pin-bg.png">
-    <p class="hint">Без фона страница заполняет весь кадр, белых полей нет. С фоном (PNG или JPG) страница чуть меньше и стоит на нём. Музыка — mp3, m4a или wav, начало файла на длину ролика, последние 2 секунды затихают.</p>
+    <label for="video-bg">Фоновая картинка под страницей, если нужна</label>
+    <input id="video-bg" placeholder="D:\\COLORING\\pin-bg.png">
+    <label for="video-bg-color">Цвет задника</label>
+    <div class="row" style="margin-top:0;align-items:center">
+      <input id="video-bg-color" type="color" value="#f6d7dc" style="width:4rem;height:2.7rem;padding:0.2rem;cursor:pointer">
+      <span class="hint">Работает, если поле фоновой картинки выше пустое. По умолчанию — нежно-розовый.</span>
+    </div>
+    <p class="hint">Без фоновой картинки страница размещается на выбранном однотонном цвете. С PNG/JPG используется изображение, а цвет игнорируется. Музыка — mp3, m4a или wav, начало файла на длину ролика, последние 2 секунды затихают.</p>
     <div class="row">
       <button id="video-preview" class="quiet" type="button">Показать пары</button>
       <button id="video-run" type="button">Собрать ролики</button>
@@ -606,13 +649,20 @@
       <label><input type="radio" name="pin-single-style" value="both"> Оба вида</label>
     </div>
     <p class="hint">Бейдж сохраняется как <code>-badge.png</code> и не затирает обычный одиночный пин. Уже собранный бейдж второй раз не рисуется. В таблицу попадает отдельной строкой.</p>
+    <div id="pin-badge-pick-wrap" hidden>
+      <label for="pin-badge-id">Плашка сверху</label>
+      <select id="pin-badge-id"></select>
+      <p class="hint">Новые плашки кладите в <code>factory/assets</code> как <code>pin-badge-имя.png</code> или в <code>factory/assets/badges</code>. На один набор выбирается одна плашка.</p>
+      <img id="pin-badge-preview" alt="Выбранная плашка" style="max-width:180px; background:#f3f8fc; border-radius:8px; margin-top:0.4rem">
+    </div>
   </div>
 
   <label style="margin-top:0.5rem">Стиль бандла</label>
   <div class="modes">
     <label><input type="radio" name="pin-bundle-kind" value="classic" checked> Классика (9 в сетке, полоса сверху)</label>
     <label><input type="radio" name="pin-bundle-kind" value="overlay"> Сетка 4 + твоя PNG-рамка (больше пинов)</label>
-    <label><input type="radio" name="pin-bundle-kind" value="both"> Оба стиля за один запуск</label>
+    <label><input type="radio" name="pin-bundle-kind" value="quad"> Сетка 4 без PNG-рамки</label>
+    <label><input type="radio" name="pin-bundle-kind" value="both"> Классика и PNG-рамка за один запуск</label>
   </div>
   <p id="pin-bundle-hint" class="hint">Классика: 9 новых листов → один <code>-collection-N</code>. Старые бандлы не перезаписываются.</p>
 
@@ -626,6 +676,29 @@
       <option value="yellow">Жёлтый</option>
     </select>
     <p class="hint">Overlay: 4 листа → <code>-bundle-N</code>. Линии между квадрантами — на твоём PNG (по центру вертикаль ×500 и горизонталь ×750 в макете 1000×1500). Обводку в коде не рисуем.</p>
+  </div>
+
+  <div id="pin-quad-options" hidden>
+    <label class="check">
+      <input id="pin-quad-outline" type="checkbox">
+      Тонкая обводка вокруг каждой картинки
+    </label>
+    <div id="pin-quad-color-wrap" hidden>
+      <label for="pin-quad-color">Цвет обводки</label>
+      <div class="swatches" id="pin-quad-swatches">
+        <button class="swatch" type="button" data-color="#1d7ad6" title="Синий" style="background:#1d7ad6"></button>
+        <button class="swatch" type="button" data-color="#c45c26" title="Оранжевый" style="background:#c45c26"></button>
+        <button class="swatch" type="button" data-color="#c9a227" title="Золотой" style="background:#c9a227"></button>
+        <button class="swatch" type="button" data-color="#b33b3b" title="Красный" style="background:#b33b3b"></button>
+        <button class="swatch" type="button" data-color="#1f6b4a" title="Зелёный" style="background:#1f6b4a"></button>
+        <button class="swatch" type="button" data-color="#6b4c9a" title="Фиолетовый" style="background:#6b4c9a"></button>
+      </div>
+      <div class="color-row">
+        <input id="pin-quad-color" type="color" value="#1d7ad6" aria-label="Цвет обводки">
+        <input id="pin-quad-color-hex" type="text" value="#1d7ad6" maxlength="7" spellcheck="false" aria-label="HEX обводки">
+      </div>
+    </div>
+    <p class="hint">Сетка 4: шапка сверху, четыре листа, внизу FREE PRINTABLES. С обводкой — тонкая скруглённая рамка только вокруг каждой картинки. Файлы <code>-quad-N</code> или <code>-quad-outline-N</code>.</p>
   </div>
 
   <div id="pin-classic-options">
@@ -1137,9 +1210,19 @@
     document.querySelector('#pin-single-style-wrap').hidden = !singlesOn;
     const overlay = bundlesOn && (kind === 'overlay' || kind === 'both');
     const classic = bundlesOn && (kind === 'classic' || kind === 'both');
+    const quad = bundlesOn && kind === 'quad';
     document.querySelector('#pin-overlay-color-wrap').hidden = !overlay;
     document.querySelector('#pin-classic-options').hidden = !classic;
     document.querySelector('#pin-rebuild-classic-wrap').hidden = !classic;
+    document.querySelector('#pin-quad-options').hidden = !quad;
+    document.querySelector('#pin-quad-color-wrap').hidden = !quad || !document.querySelector('#pin-quad-outline').checked;
+    const singleStyle = document.querySelector('input[name="pin-single-style"]:checked')?.value || 'plain';
+    document.querySelector('#pin-badge-pick-wrap').hidden = !singlesOn || (singleStyle !== 'badge' && singleStyle !== 'both');
+    const hint = document.querySelector('#pin-bundle-hint');
+    if (kind === 'overlay') hint.textContent = 'PNG-рамка: 4 новых листа → один -bundle-N. Старые бандлы не перезаписываются.';
+    else if (kind === 'quad') hint.textContent = 'Сетка 4: шапка, 4 листа, внизу FREE PRINTABLES. Обводка тонкая и только вокруг картинок.';
+    else if (kind === 'both') hint.textContent = 'Классика и PNG-рамка за один запуск. Старые бандлы не перезаписываются.';
+    else hint.textContent = 'Классика: 9 новых листов → один -collection-N. Старые бандлы не перезаписываются.';
     document.querySelectorAll('input[name="pin-bundle-kind"]').forEach((input) => {
       input.closest('label').style.opacity = bundlesOn ? '1' : '0.45';
       input.disabled = !bundlesOn;
@@ -1149,7 +1232,56 @@
   document.querySelectorAll('input[name="pin-mode"], input[name="pin-bundle-kind"], input[name="pin-single-style"]').forEach((input) => {
     input.addEventListener('change', refreshPinBundleUi);
   });
+  document.querySelector('#pin-quad-outline').addEventListener('change', refreshPinBundleUi);
   refreshPinBundleUi();
+
+  function setQuadColor(color) {
+    const hex = normalizeHex(color) || '#1d7ad6';
+    document.querySelector('#pin-quad-color').value = hex;
+    document.querySelector('#pin-quad-color-hex').value = hex;
+    document.querySelectorAll('#pin-quad-swatches .swatch').forEach((btn) => {
+      btn.classList.toggle('active', normalizeHex(btn.dataset.color) === hex);
+    });
+  }
+  document.querySelector('#pin-quad-swatches').addEventListener('click', (event) => {
+    const swatch = event.target.closest('.swatch');
+    if (swatch) setQuadColor(swatch.dataset.color);
+  });
+  document.querySelector('#pin-quad-color').addEventListener('input', (event) => setQuadColor(event.target.value));
+  document.querySelector('#pin-quad-color-hex').addEventListener('change', (event) => setQuadColor(event.target.value));
+  setQuadColor('#1d7ad6');
+
+  async function loadBadgeChoices() {
+    const data = await fetch('/api/pins/badges').then((res) => res.json());
+    const select = document.querySelector('#pin-badge-id');
+    const badges = data.badges || [];
+    select.innerHTML = badges.map((badge) => `<option value="${badge.id}">${badge.label}</option>`).join('')
+      || '<option value="default">Основная плашка</option>';
+    const preview = document.querySelector('#pin-badge-preview');
+    const syncPreview = () => {
+      preview.src = `/api/pins/badge-preview?id=${encodeURIComponent(select.value || 'default')}`;
+    };
+    select.onchange = syncPreview;
+    syncPreview();
+  }
+
+  async function loadImageModel() {
+    const data = await fetch('/api/image-model').then((res) => res.json());
+    const select = document.querySelector('#image-model');
+    if (data.model) select.value = data.model;
+  }
+  document.querySelector('#image-model').addEventListener('change', async (event) => {
+    const response = await fetch('/api/image-model', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: event.target.value }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      logEl.textContent = data.error || 'Не удалось сменить модель.';
+      await loadImageModel();
+    }
+  });
 
   async function runPins() {
     const mode = document.querySelector('input[name="pin-mode"]:checked')?.value || 'collection';
@@ -1180,12 +1312,31 @@
         singleStyle: document.querySelector('input[name="pin-single-style"]:checked')?.value || 'plain',
         collectionBundles,
         overlayColor: document.querySelector('#pin-overlay-color').value,
+        quadOutline: document.querySelector('#pin-quad-outline').checked,
+        quadOutlineColor: normalizeHex(document.querySelector('#pin-quad-color-hex').value || document.querySelector('#pin-quad-color').value),
         rebuildClassic: document.querySelector('#pin-rebuild-classic').checked,
+        badgeId: document.querySelector('#pin-badge-id').value || 'default',
       }),
     });
     const data = await response.json();
     if (!response.ok) logEl.textContent = data.error || 'Не удалось запустить пины.';
   }
+
+  const videoMode = document.querySelector('#video-mode');
+  const syncVideoMode = () => {
+    const lineOnly = videoMode.value === 'line-only';
+    document.querySelector('#video-color-wrap').hidden = lineOnly;
+    document.querySelector('#video-style-wrap').hidden = !lineOnly;
+    document.querySelector('#video-preview').textContent = lineOnly ? 'Проверить картинки' : 'Показать пары';
+    document.querySelector('#video-order').disabled = videoMode.value === 'reveal';
+  };
+  videoMode.addEventListener('change', syncVideoMode);
+  syncVideoMode();
+
+  const defaultVideoPalette = ['#f29aa3', '#f7d07a', '#9fd4b4', '#f6b894', '#9cc5ee', '#cfa8e3', '#f4b3cf', '#c4e29a'];
+  document.querySelector('#video-palette-reset').addEventListener('click', () => {
+    document.querySelectorAll('.video-palette-color').forEach((input, index) => { input.value = defaultVideoPalette[index]; });
+  });
 
   document.querySelector('#video-preview').addEventListener('click', async () => {
     const box = document.querySelector('#video-pairs');
@@ -1194,6 +1345,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        mode: document.querySelector('#video-mode').value,
         lineDir: document.querySelector('#video-line').value.trim(),
         colorDir: document.querySelector('#video-color').value.trim(),
       }),
@@ -1203,7 +1355,9 @@
       box.textContent = data.error || 'Не удалось прочитать папки.';
       return;
     }
-    const lines = (data.pairs || []).map((pair) => `${pair.name}: ${pair.line} + ${pair.color}`);
+    const lines = (data.pairs || []).map((pair) => pair.color
+      ? `${pair.name}: ${pair.line} + ${pair.color}`
+      : `${pair.name}: ${pair.line} → автоматическая раскраска`);
     box.textContent = [`Пар: ${lines.length}`, ...lines, ...(data.notes || [])].join('\n');
   });
 
@@ -1218,14 +1372,18 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          mode: document.querySelector('#video-mode').value,
           lineDir: document.querySelector('#video-line').value.trim(),
           colorDir: document.querySelector('#video-color').value.trim(),
+          style: document.querySelector('#video-style').value,
+          palette: [...document.querySelectorAll('.video-palette-color')].map((input) => input.value),
           outDir: document.querySelector('#video-out').value.trim(),
           seconds: Number(document.querySelector('#video-seconds').value || 10),
           order: document.querySelector('#video-order').value,
           size: document.querySelector('#video-size').value,
           audio: document.querySelector('#video-audio').value.trim(),
           background: document.querySelector('#video-bg').value.trim(),
+          backgroundColor: document.querySelector('#video-bg-color').value,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -2627,6 +2785,8 @@
 
   loadThemes().then(() => poll());
   loadDrawPrompts();
+  loadImageModel();
+  loadBadgeChoices();
   setInterval(poll, 1500);
 </script>
 </html>

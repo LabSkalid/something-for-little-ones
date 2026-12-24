@@ -11,6 +11,13 @@ const csc = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
 
 const DEFAULT_BACKGROUND = '#f6d7dc'; // нежно-розовый
 
+// ---------- настройки раскраски «только по чёрно-белой» ----------
+export type ColorStyle = 'fill' | 'pencil';
+const LINE_ONLY_STYLE: ColorStyle = 'pencil'; // 'pencil' = карандаш, 'fill' = сплошная заливка
+const PALETTE = ['#f29aa3', '#f7d07a', '#9fd4b4', '#f6b894', '#9cc5ee', '#cfa8e3', '#f4b3cf', '#c4e29a'];
+const MIN_REGION_SHARE = 0.0002; // области меньше этой доли кадра не красятся (глаза, дырки букв)
+const BACKGROUND_SHARE = 0.25; // область больше этой доли страницы считается фоном и остаётся белой
+
 export type ColorVideoOrder = 'diagonal' | 'down' | 'size';
 export type ColorVideoSize = 'pin' | 'story';
 export type FinaleMode = 'drop' | 'lift';
@@ -28,7 +35,7 @@ const frames: Record<ColorVideoSize, { width: number; height: number }> = {
 export type ColorPair = {
   name: string;
   line: string;
-  color: string;
+  color: string; // пусто = цветной пары нет, красим по палитре
 };
 
 export type ColorVideoOptions = {
@@ -43,6 +50,7 @@ export type ColorVideoOptions = {
   backgroundPath?: string;
   backgroundColor?: string; // например '#f6d7dc'
   finale?: FinaleMode; // 'drop' падает на стол, 'lift' приподнимается и опускается
+  style?: ColorStyle; // для картинок без цветной пары
   inspect?: (frame: number, total: number, bgra: Buffer, width: number, height: number) => void | Promise<void>;
 };
 
@@ -53,7 +61,11 @@ type Region = {
   start: number;
   count: number;
   gap?: boolean;
+  skip?: boolean;
 };
+
+type RGB = [number, number, number];
+type LinePlan = { style: ColorStyle; seed: number };
 
 function stemOf(file: string) {
   return path.basename(file, path.extname(file))
@@ -119,9 +131,18 @@ export async function findColorPairs(lineDir: string, colorDir?: string): Promis
       if (line && color && line !== color) pairs.push({ name, line, color });
     }
     if (!pairs.length) {
-      throw new Error(
-        'Не вижу пар. Нужны две папки (контур и цвет) или файлы рядом: name-line.png и name-color.png. Подойдут и подпапки line и color.',
-      );
+      // цветных пар нет: каждая картинка красится сама по палитре
+      for (const [name, group] of groups) {
+        const file = group.line ?? (group.color ? undefined : group.plain[0]);
+        if (file) pairs.push({ name, line: file, color: '' });
+      }
+      if (!pairs.length) {
+        throw new Error('Не вижу картинок для раскраски. Положите чёрно-белые PNG/JPG в папку контуров.');
+      }
+      return {
+        pairs: pairs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
+        notes: ['Цветных пар нет: красим по чёрно-белой картинке, цвета из палитры.'],
+      };
     }
     const used = new Set(pairs.flatMap((pair) => [pair.line, pair.color]));
     const notes = lineFiles.filter((file) => !used.has(file)).map((file) => `без пары: ${path.basename(file)}`);
@@ -146,10 +167,15 @@ export async function findColorPairs(lineDir: string, colorDir?: string): Promis
   }
   const matchedColor = new Set(pairs.map((pair) => pair.color));
   const matchedLine = new Set(pairs.map((pair) => pair.line));
-  const notes = [
-    ...lineFiles.filter((file) => !matchedLine.has(file)).map((file) => `контур без цвета: ${path.basename(file)}`),
-    ...colorFiles.filter((file) => !matchedColor.has(file)).map((file) => `цвет без контура: ${path.basename(file)}`),
-  ];
+  const notes: string[] = [];
+  for (const file of lineFiles) {
+    if (matchedLine.has(file)) continue;
+    pairs.push({ name: stemOf(file) || path.basename(file, path.extname(file)), line: file, color: '' });
+    notes.push(`контур без цвета, красим по палитре: ${path.basename(file)}`);
+  }
+  for (const file of colorFiles) {
+    if (!matchedColor.has(file)) notes.push(`цвет без контура: ${path.basename(file)}`);
+  }
   return { pairs, notes };
 }
 
@@ -171,9 +197,9 @@ function frameFit(sourceW: number, sourceH: number, frameW: number, frameH: numb
   return { w, h };
 }
 
-function placePage(canvas: Buffer, canvasW: number, canvasH: number, page: Buffer, pageW: number, pageH: number) {
+function placePage(canvas: Buffer, canvasW: number, canvasH: number, page: Buffer, pageW: number, pageH: number, offsetY = 0) {
   const left = Math.floor((canvasW - pageW) / 2);
-  const top = Math.floor((canvasH - pageH) / 2);
+  const top = Math.floor((canvasH - pageH) / 2) + Math.round(offsetY);
   for (let y = 0; y < pageH; y++) {
     const destY = top + y;
     if (destY < 0 || destY >= canvasH) continue;
@@ -219,6 +245,88 @@ async function loadRgb(file: string, width: number, height: number) {
     throw new Error(`Не удалось выровнять картинку: ${file}`);
   }
   return data;
+}
+
+// Автоматическое совмещение цветного образца с контуром.
+// Ищем именно тёмные нейтральные пиксели (чёрные линии), чтобы цветная
+// заливка и фактура бумаги не влияли на оценку границ рисунка.
+type InkBounds = { left: number; top: number; right: number; bottom: number };
+
+function findInkBounds(rgb: Buffer, width: number, height: number): InkBounds | null {
+  const columns = new Uint32Array(width);
+  const rows = new Uint32Array(height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 3;
+      const r = rgb[i]!, g = rgb[i + 1]!, b = rgb[i + 2]!;
+      const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      if (luminance < 125 && chroma < 85) {
+        columns[x]++;
+        rows[y]++;
+      }
+    }
+  }
+  // Не учитываем одиночные точки и случайный шум по краям страницы.
+  const xs: number[] = [], ys: number[] = [];
+  for (let x = 0; x < width; x++) if (columns[x]! >= 2) xs.push(x);
+  for (let y = 0; y < height; y++) if (rows[y]! >= 2) ys.push(y);
+  if (xs.length < 2 || ys.length < 2) return null;
+  return { left: xs[0]!, top: ys[0]!, right: xs[xs.length - 1]! + 1, bottom: ys[ys.length - 1]! + 1 };
+}
+
+async function alignColorToLine(line: Buffer, color: Buffer, width: number, height: number) {
+  const lineBounds = findInkBounds(line, width, height);
+  const colorBounds = findInkBounds(color, width, height);
+  if (!lineBounds || !colorBounds) {
+    console.log('  Совмещение: не удалось надёжно определить контуры; оставлено исходное положение.');
+    return color;
+  }
+
+  const lineW = lineBounds.right - lineBounds.left;
+  const lineH = lineBounds.bottom - lineBounds.top;
+  const colorW = colorBounds.right - colorBounds.left;
+  const colorH = colorBounds.bottom - colorBounds.top;
+  const scaleX = lineW / colorW;
+  const scaleY = lineH / colorH;
+  // Единый масштаб сохраняет пропорции рисунка; положение центров задаёт сдвиг.
+  const scale = Math.sqrt(scaleX * scaleY);
+  if (!Number.isFinite(scale) || scale < 0.70 || scale > 1.43) {
+    console.log(`  Совмещение: различие размеров контуров слишком велико (${scale.toFixed(3)}); оставлено исходное положение.`);
+    return color;
+  }
+
+  if (Math.abs(scaleX - scaleY) / scale > 0.10) {
+    console.log(`  Совмещение: контуры различаются не только масштабом (X ${scaleX.toFixed(3)}, Y ${scaleY.toFixed(3)}); применён компромиссный равномерный масштаб.`);
+  }
+
+  const resizedW = Math.max(1, Math.round(width * scale));
+  const resizedH = Math.max(1, Math.round(height * scale));
+  const resized = await sharp(color, { raw: { width, height, channels: 3 } })
+    .resize(resizedW, resizedH, { fit: 'fill', kernel: 'lanczos3' })
+    .raw().toBuffer();
+  const output = Buffer.alloc(width * height * 3, 255);
+  const lineCenterX = (lineBounds.left + lineBounds.right) / 2;
+  const lineCenterY = (lineBounds.top + lineBounds.bottom) / 2;
+  const colorCenterX = (colorBounds.left + colorBounds.right) / 2;
+  const colorCenterY = (colorBounds.top + colorBounds.bottom) / 2;
+  const offsetX = Math.round(lineCenterX - colorCenterX * scale);
+  const offsetY = Math.round(lineCenterY - colorCenterY * scale);
+
+  for (let sy = 0; sy < resizedH; sy++) {
+    const dy = offsetY + sy;
+    if (dy < 0 || dy >= height) continue;
+    const sx0 = Math.max(0, -offsetX);
+    const sx1 = Math.min(resizedW, width - offsetX);
+    if (sx1 <= sx0) continue;
+    const sourceStart = (sy * resizedW + sx0) * 3;
+    const destStart = (dy * width + offsetX + sx0) * 3;
+    resized.copy(output, destStart, sourceStart, sourceStart + (sx1 - sx0) * 3);
+  }
+  const shiftX = offsetX - Math.round((width - resizedW) / 2);
+  const shiftY = offsetY - Math.round((height - resizedH) / 2);
+  console.log(`  Автосовмещение: масштаб ${(scale * 100).toFixed(1)}%, сдвиг ${shiftX}px / ${shiftY}px.`);
+  return output;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -664,7 +772,253 @@ function flatColors(
   }
 }
 
-function buildBuckets(line: Buffer, width: number, height: number, frames: number, order: ColorVideoOrder, guide: Buffer) {
+// ---------- раскраска только по чёрно-белой картинке ----------
+
+function mulberry32(seed: number) {
+  let a = seed | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash2(x: number, y: number) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+function hashString(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+// Выбирает, какие области красить и какими цветами. Фон, крупные поля и мелочь получают skip.
+function assignPalette(
+  labels: Int32Array,
+  regions: Region[],
+  pixels: Int32Array,
+  width: number,
+  height: number,
+  walls: Uint8Array,
+  seed: number,
+): (RGB | null)[] {
+  const n = width * height;
+  const colors: (RGB | null)[] = regions.map(() => null);
+  let paintable = 0;
+  for (const region of regions) if (!region.gap) paintable += region.area;
+  paintable = Math.max(1, paintable);
+
+  const candidates: number[] = [];
+  regions.forEach((region, idx) => {
+    if (region.gap) {
+      region.skip = true;
+      return;
+    }
+    let border = false;
+    for (let k = 0; k < region.count; k++) {
+      const p = pixels[region.start + k]!;
+      const x = p % width;
+      const y = (p / width) | 0;
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+        border = true;
+        break;
+      }
+    }
+    const tiny = region.area < n * MIN_REGION_SHARE;
+    const huge = region.area > paintable * BACKGROUND_SHARE;
+    if (border || tiny || huge) {
+      region.skip = true;
+      return;
+    }
+    candidates.push(idx);
+  });
+
+  // соседи: смотрим от границы области наружу через линию
+  const neighbors = new Map<number, Set<number>>();
+  const dirs: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (const idx of candidates) {
+    const region = regions[idx]!;
+    const pts: number[] = [];
+    for (let k = 0; k < region.count; k++) {
+      const p = pixels[region.start + k]!;
+      const x = p % width;
+      const y = (p / width) | 0;
+      if (
+        (x > 0 && walls[p - 1]) || (x + 1 < width && walls[p + 1]) ||
+        (y > 0 && walls[p - width]) || (y + 1 < height && walls[p + width])
+      ) pts.push(p);
+    }
+    const stride = Math.max(1, Math.ceil(pts.length / 250));
+    const set = new Set<number>();
+    for (let k = 0; k < pts.length; k += stride) {
+      const px = pts[k]! % width;
+      const py = (pts[k]! / width) | 0;
+      for (const [dx, dy] of dirs) {
+        let x = px;
+        let y = py;
+        for (let step = 1; step <= 18; step++) {
+          x += dx;
+          y += dy;
+          if (x < 0 || y < 0 || x >= width || y >= height) break;
+          const lab = labels[y * width + x]!;
+          if (lab === 0) continue;
+          if (lab === idx + 1) break;
+          if (regions[lab - 1]!.gap) continue;
+          set.add(lab - 1);
+          break;
+        }
+      }
+    }
+    neighbors.set(idx, set);
+  }
+
+  const rnd = mulberry32(seed);
+  const palette = PALETTE.map((hex) => hexToRgb(hex));
+  const usage = new Array<number>(palette.length).fill(0);
+  const chosen = new Map<number, number>();
+  const bySize = [...candidates].sort((a, b) => regions[b]!.area - regions[a]!.area);
+  for (const idx of bySize) {
+    const banned = new Set<number>();
+    for (const nb of neighbors.get(idx) ?? []) {
+      const c = chosen.get(nb);
+      if (c !== undefined) banned.add(c);
+    }
+    let options = palette.map((_, i) => i).filter((i) => !banned.has(i));
+    if (!options.length) options = palette.map((_, i) => i);
+    let best = options[0]!;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const i of options) {
+      const s = usage[i]! + rnd() * 0.9;
+      if (s < bestScore) {
+        bestScore = s;
+        best = i;
+      }
+    }
+    chosen.set(idx, best);
+    usage[best]!++;
+    colors[idx] = palette[best]!;
+  }
+  return colors;
+}
+
+function paletteFills(pixels: Int32Array, regions: Region[], colors: (RGB | null)[], fills: Buffer) {
+  regions.forEach((region, idx) => {
+    const col = colors[idx];
+    if (!col || region.gap) return;
+    for (let k = 0; k < region.count; k++) {
+      const o = pixels[region.start + k]! * 3;
+      fills[o] = col[0];
+      fills[o + 1] = col[1];
+      fills[o + 2] = col[2];
+    }
+  });
+}
+
+// один карандашный штрих: u - поперёк штриха, v - вдоль
+function strokeAlpha(u: number, v: number, sp: number, layer: number) {
+  const t = u / sp;
+  const k = Math.floor(t);
+  const f = t - k - 0.5;
+  const h1 = hash2(k, layer * 131);
+  const h2 = hash2(k, layer * 131 + 7);
+  const center = (h1 - 0.5) * 0.35 + 0.08 * Math.sin(v * 0.045 + k * 1.3);
+  const half = 0.3 + 0.14 * h2;
+  const d = Math.abs(f - center);
+  if (d >= half) return 0;
+  const edge = Math.min(1, (half - d) / 0.12);
+  const pressure = 0.7 + 0.3 * Math.sin(v * 0.03 + k * 1.9 + layer);
+  return edge * pressure;
+}
+
+// Закрашивает области штриховкой. Возвращает порядок появления пикселей (0..1) внутри области:
+// штрихи рисуются по очереди, зигзагом.
+function pencilFills(
+  width: number,
+  height: number,
+  pixels: Int32Array,
+  regions: Region[],
+  colors: (RGB | null)[],
+  fills: Buffer,
+  seed: number,
+) {
+  const order = new Float32Array(width * height);
+  const sp = Math.max(5, Math.round(width / 150));
+  regions.forEach((region, idx) => {
+    const col = colors[idx];
+    if (!col || region.gap) return;
+    const rnd = mulberry32(seed + idx * 7919);
+    const a1 = Math.PI / 4 + (rnd() - 0.5) * 0.5;
+    const a2 = a1 + 0.6 + rnd() * 0.3;
+    const c1 = Math.cos(a1);
+    const s1 = Math.sin(a1);
+    const c2 = Math.cos(a2);
+    const s2 = Math.sin(a2);
+
+    let umin = Number.POSITIVE_INFINITY;
+    let umax = Number.NEGATIVE_INFINITY;
+    let vmin = Number.POSITIVE_INFINITY;
+    let vmax = Number.NEGATIVE_INFINITY;
+    for (let k = 0; k < region.count; k++) {
+      const p = pixels[region.start + k]!;
+      const x = p % width;
+      const y = (p / width) | 0;
+      const u = x * c1 + y * s1;
+      const v = -x * s1 + y * c1;
+      if (u < umin) umin = u;
+      if (u > umax) umax = u;
+      if (v < vmin) vmin = v;
+      if (v > vmax) vmax = v;
+    }
+    const strokes = Math.max(1, Math.ceil((umax - umin) / sp) + 1);
+    const vr = Math.max(1, vmax - vmin);
+    const cr = col[0] * 0.93;
+    const cg = col[1] * 0.93;
+    const cb = col[2] * 0.93;
+
+    for (let k = 0; k < region.count; k++) {
+      const p = pixels[region.start + k]!;
+      const x = p % width;
+      const y = (p / width) | 0;
+      const u = x * c1 + y * s1;
+      const v = -x * s1 + y * c1;
+      const u2 = x * c2 + y * s2;
+      const v2 = -x * s2 + y * c2;
+
+      const grain = hash2(x * 3 + 1, y * 7 + 2);
+      const grainMul = (0.55 + 0.6 * grain) * (grain < 0.12 ? 0.4 : 1);
+      const l1 = strokeAlpha(u - umin, v, sp, idx * 2 + 1) * 0.9 * grainMul;
+      const l2 = strokeAlpha(u2, v2, sp, idx * 2 + 2) * 0.5 * grainMul;
+      let alpha = 1 - (1 - l1) * (1 - l2);
+      alpha = Math.min(1, alpha + 0.1 * (0.5 + grain));
+
+      const o = p * 3;
+      fills[o] = 255 * (1 - alpha) + cr * alpha;
+      fills[o + 1] = 255 * (1 - alpha) + cg * alpha;
+      fills[o + 2] = 255 * (1 - alpha) + cb * alpha;
+
+      const k1 = Math.min(strokes - 1, Math.max(0, Math.floor((u - umin) / sp)));
+      const vn = (v - vmin) / vr;
+      const within = k1 & 1 ? 1 - vn : vn;
+      order[p] = Math.min(0.999, (k1 + within) / strokes);
+    }
+  });
+  return order;
+}
+
+function buildBuckets(
+  line: Buffer,
+  width: number,
+  height: number,
+  frames: number,
+  order: ColorVideoOrder,
+  guide: Buffer | null,
+  plan: LinePlan | null,
+) {
   const n = width * height;
   const ink = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
@@ -767,11 +1121,14 @@ function buildBuckets(line: Buffer, width: number, height: number, frames: numbe
     }
   }
 
+  const colors = plan ? assignPalette(labels, regions, pixels, width, height, walls, plan.seed) : null;
+  const usable = plan ? regions.filter((region) => !region.gap) : regions;
+
   const paintable = filled || 1;
   const bigCutoff = paintable * 0.38;
   const small: Region[] = [];
   const big: Region[] = [];
-  for (const region of regions) (region.area > bigCutoff ? big : small).push(region);
+  for (const region of usable) (region.area > bigCutoff ? big : small).push(region);
   const center = (region: Region) => {
     const cx = region.sumX / region.area / width;
     const cy = region.sumY / region.area / height;
@@ -785,10 +1142,17 @@ function buildBuckets(line: Buffer, width: number, height: number, frames: numbe
 
   const buckets: number[][] = Array.from({ length: frames }, () => []);
   const fills = Buffer.alloc(n * 3, 255);
-  flatColors(alignGuide(line, guide, width, height), width, height, pixels, regions, fills, walls);
+  let pencilOrder: Float32Array | null = null;
+  if (plan && colors) {
+    if (plan.style === 'pencil') pencilOrder = pencilFills(width, height, pixels, regions, colors, fills, plan.seed);
+    else paletteFills(pixels, regions, colors, fills);
+  } else {
+    flatColors(alignGuide(line, guide!, width, height), width, height, pixels, regions, fills, walls);
+  }
   if (!sequence.length) return { buckets, regions: 0, fills };
-  const weights = sequence.map((region) => region.area);
-  const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
+  const frameOf = plan ? new Int32Array(n).fill(-1) : null;
+  const weights = sequence.map((region) => (region.skip ? 0 : region.area));
+  const weightSum = weights.reduce((sum, weight) => sum + weight, 0) || 1;
   let cursor = 0;
   let prevX = 0;
   let prevY = 0;
@@ -802,54 +1166,93 @@ function buildBuckets(line: Buffer, width: number, height: number, frames: numbe
     const span = index === sequence.length - 1
       ? Math.max(0, room)
       : Math.min(Math.round((weights[index]! / weightSum) * frames), Math.max(0, room));
+    if (region.skip) {
+      cursor += span;
+      return;
+    }
     const frameStart = Math.min(frames - 1, cursor);
     const slots = Math.max(1, span);
-    let seed = pixels[region.start]!;
-    let best = Number.POSITIVE_INFINITY;
-    for (let k = 0; k < region.count; k++) {
-      const pixel = pixels[region.start + k]!;
-      const x = pixel % width;
-      const y = (pixel / width) | 0;
-      const d = (x - prevX) * (x - prevX) + (y - prevY) * (y - prevY);
-      if (d < best) {
-        best = d;
-        seed = pixel;
-      }
-    }
-    let head = 0;
-    let tail = 0;
-    qx2[tail++] = seed;
-    seen[seed] = stamp;
-    dist[seed] = 0;
+    const pencil = pencilOrder !== null && !region.gap;
     let maxDist = 0;
-    while (head < tail) {
-      const pixel = qx2[head++]!;
-      const d0 = dist[pixel]!;
-      if (d0 > maxDist) maxDist = d0;
-      const x = pixel % width;
-      const y = (pixel / width) | 0;
-      const next = [pixel - 1, pixel + 1, pixel - width, pixel + width];
-      const ok = [x > 0, x + 1 < width, y > 0, y + 1 < height];
-      for (let side = 0; side < 4; side++) {
-        if (!ok[side]) continue;
-        const ni = next[side]!;
-        if (labels[ni] !== labels[seed] || seen[ni] === stamp) continue;
-        seen[ni] = stamp;
-        dist[ni] = d0 + 1;
-        qx2[tail++] = ni;
+    if (!pencil) {
+      let seed = pixels[region.start]!;
+      let best = Number.POSITIVE_INFINITY;
+      for (let k = 0; k < region.count; k++) {
+        const pixel = pixels[region.start + k]!;
+        const x = pixel % width;
+        const y = (pixel / width) | 0;
+        const d = (x - prevX) * (x - prevX) + (y - prevY) * (y - prevY);
+        if (d < best) {
+          best = d;
+          seed = pixel;
+        }
+      }
+      let head = 0;
+      let tail = 0;
+      qx2[tail++] = seed;
+      seen[seed] = stamp;
+      dist[seed] = 0;
+      while (head < tail) {
+        const pixel = qx2[head++]!;
+        const d0 = dist[pixel]!;
+        if (d0 > maxDist) maxDist = d0;
+        const x = pixel % width;
+        const y = (pixel / width) | 0;
+        const next = [pixel - 1, pixel + 1, pixel - width, pixel + width];
+        const ok = [x > 0, x + 1 < width, y > 0, y + 1 < height];
+        for (let side = 0; side < 4; side++) {
+          if (!ok[side]) continue;
+          const ni = next[side]!;
+          if (labels[ni] !== labels[seed] || seen[ni] === stamp) continue;
+          seen[ni] = stamp;
+          dist[ni] = d0 + 1;
+          qx2[tail++] = ni;
+        }
       }
     }
     for (let k = 0; k < region.count; k++) {
       const pixel = pixels[region.start + k]!;
-      const along = maxDist === 0 ? 0 : dist[pixel]! / (maxDist + 1);
+      const along = pencil
+        ? pencilOrder![pixel]!
+        : maxDist === 0 ? 0 : dist[pixel]! / (maxDist + 1);
       const frame = Math.min(frames - 1, frameStart + Math.min(slots - 1, Math.floor(along * slots)));
       buckets[frame]!.push(pixel);
+      if (frameOf) frameOf[pixel] = frame;
     }
     prevX = region.sumX / region.area;
     prevY = region.sumY / region.area;
     cursor += span;
     stamp++;
   });
+
+  // сплошная заливка: щели у линий получают цвет и время соседней области
+  if (plan && frameOf && plan.style === 'fill') {
+    const queue = new Int32Array(n);
+    let head = 0;
+    let tail = 0;
+    for (let p = 0; p < n; p++) if (frameOf[p]! >= 0) queue[tail++] = p;
+    const isGap = (p: number) => {
+      const lab = labels[p]!;
+      return lab > 0 && regions[lab - 1]!.gap === true;
+    };
+    const visit = (q: number, p: number) => {
+      if (frameOf[q]! >= 0 || !isGap(q)) return;
+      frameOf[q] = frameOf[p]!;
+      fills[q * 3] = fills[p * 3]!;
+      fills[q * 3 + 1] = fills[p * 3 + 1]!;
+      fills[q * 3 + 2] = fills[p * 3 + 2]!;
+      buckets[frameOf[q]!]!.push(q);
+      queue[tail++] = q;
+    };
+    while (head < tail) {
+      const p = queue[head++]!;
+      const x = p % width;
+      if (x > 0) visit(p - 1, p);
+      if (x + 1 < width) visit(p + 1, p);
+      if (p >= width) visit(p - width, p);
+      if (p + width < n) visit(p + width, p);
+    }
+  }
 
   return { buckets, regions: regions.length, fills };
 }
@@ -1072,6 +1475,135 @@ async function drawFinale(
   blit(canvas, cw, ch, out, ow, oh, Math.floor((cw - ow) / 2), Math.floor((ch - oh) / 2 - st.lift));
 }
 
+
+// ---------- непрерывное проявление готового цветного образца ----------
+export type RevealVideoOptions = Omit<ColorVideoOptions, 'order' | 'style' | 'finale'>;
+
+function revealRng(seed = 91731) {
+  let x = seed >>> 0;
+  return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+}
+
+function makeRevealTimes(width: number, height: number, revealFrames: number, seed: number) {
+  // Точная механика одобренного генератора: единый диагональный фронт,
+  // слегка искривлённый низкочастотным шумом. Без отдельных пятен и мазков.
+  const gridW = 7, gridH = 10;
+  const random = revealRng(seed);
+  const grid = Array.from({ length: gridH + 1 }, () =>
+    Array.from({ length: gridW + 1 }, () => random())
+  );
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const noiseAt = (x: number, y: number) => {
+    const gx = x / width * gridW;
+    const gy = y / height * gridH;
+    const ix = Math.min(gridW - 1, Math.floor(gx));
+    const iy = Math.min(gridH - 1, Math.floor(gy));
+    const fx = smooth(gx - ix), fy = smooth(gy - iy);
+    const a = grid[iy]![ix]! * (1 - fx) + grid[iy]![ix + 1]! * fx;
+    const b = grid[iy + 1]![ix]! * (1 - fx) + grid[iy + 1]![ix + 1]! * fx;
+    return a * (1 - fy) + b * fy;
+  };
+
+  const when = new Uint16Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // Широкий диагональный проход — основное движение;
+      // шум только мягко изгибает его границу.
+      const sweep = 0.58 * (x / (width - 1)) + 0.42 * (y / (height - 1));
+      const organic = (noiseAt(x, y) - 0.5) * 0.22;
+      const progress = Math.max(0, Math.min(1, sweep + organic));
+      when[y * width + x] = Math.min(revealFrames - 1,
+        Math.floor(progress * (revealFrames - 1)));
+    }
+  }
+  return when;
+}
+
+export async function renderRevealVideos(options: RevealVideoOptions) {
+  const { pairs, notes } = await findColorPairs(options.lineDir, options.colorDir);
+  const paired = pairs.filter((pair) => pair.color);
+  if (!paired.length) throw new Error('Для режима постепенного проявления нужны пары: чёрно-белый контур и цветной образец.');
+  const outDir = path.resolve(options.outDir || path.join(factoryRoot, 'out', 'color-videos'));
+  // Общая длительность — не меньше 10 секунд; последние 2 секунды отведены финальной анимации.
+  const seconds = Math.min(30, Math.max(10, options.seconds ?? 10));
+  const finaleSeconds = 2;
+  const revealSeconds = seconds - finaleSeconds;
+  const fps = 24;
+  const layout = frames[options.size ?? 'pin'];
+  const audioPath = options.audioPath?.trim() ?? '';
+  const backgroundPath = options.backgroundPath?.trim() ?? '';
+  const bgRgb = hexToRgb(options.backgroundColor?.trim() || DEFAULT_BACKGROUND);
+  if (audioPath) await fs.access(audioPath).catch(() => { throw new Error(`Не найден файл музыки: ${audioPath}`); });
+  if (backgroundPath) await fs.access(backgroundPath).catch(() => { throw new Error(`Не найден фон: ${backgroundPath}`); });
+  const total = seconds * fps;
+  const intro = Math.round(fps * 0.8);
+  const finaleFrames = finaleSeconds * fps;
+  const revealFrames = Math.max(fps, total - intro - finaleFrames);
+  const encoder = await ensureEncoder();
+  const made: string[] = [];
+  const used = new Set<string>();
+  console.log(`Постепенное проявление: ${paired.length} пар. ${layout.width}×${layout.height}, ${seconds} с (проявление ${revealSeconds} с + финальная анимация 2 с), 24 FPS. ${audioPath ? 'Музыка включена.' : 'Без музыки.'}`);
+  for (const note of notes) console.log(note);
+  for (let index = 0; index < paired.length; index++) {
+    const pair = paired[index]!;
+    let name = pair.name || `page-${index+1}`;
+    while (used.has(name)) name = `${name}-2`;
+    used.add(name);
+    const output = path.join(outDir, `${name}.mp4`);
+    console.log(`${index+1}/${paired.length} ${path.basename(output)} — постепенное проявление`);
+    const meta = await sharp(pair.line).metadata();
+    const sourceW = meta.width ?? 1000, sourceH = meta.height ?? 1500;
+    const { w, h } = frameFit(sourceW, sourceH, layout.width, layout.height, false);
+    const line = await loadRgb(pair.line, w, h);
+    const rawColor = await loadRgb(pair.color, w, h);
+    const color = await alignColorToLine(line, rawColor, w, h);
+    const revealAt = makeRevealTimes(w, h, revealFrames, 20261222 + index * 7919);
+    const buckets = Array.from({ length: revealFrames }, () => [] as number[]);
+    for (let pixel=0; pixel<revealAt.length; pixel++) buckets[Math.min(revealFrames-1, revealAt[pixel]!) ]!.push(pixel);
+    const start = Buffer.alloc(w*h*4, 255);
+    const finalFrame = Buffer.alloc(w*h*4, 255);
+    for (let pixel=0; pixel<w*h; pixel++) {
+      const o=pixel*4, c=pixel*3;
+      start[o]=line[c+2]!; start[o+1]=line[c+1]!; start[o+2]=line[c]!;
+      finalFrame[o]=color[c+2]!; finalFrame[o+1]=color[c+1]!; finalFrame[o+2]=color[c]!;
+    }
+    const canvas = backgroundPath ? await loadBackground(backgroundPath, layout.width, layout.height) : solidCanvas(layout.width, layout.height, bgRgb);
+    const baseCanvas = Buffer.from(canvas);
+    await withEncoder(encoder, output, layout.width, layout.height, fps, audioPath, seconds, async (write) => {
+      const push = async (page: Buffer, offsetY = 0) => { canvas.set(baseCanvas); placePage(canvas, layout.width, layout.height, page, w, h, offsetY); await write(canvas); };
+      for (let f=0; f<intro; f++) await push(start);
+      const frame = Buffer.from(start);
+      const fadeFrames = 24;
+      for (let f=0; f<revealFrames; f++) {
+        // Каждое новое пятно плавно проявляется через smoothstep, без резкого включения пикселей.
+        const first = Math.max(0, f - fadeFrames + 1);
+        for (let startFrame = first; startFrame <= f; startFrame++) {
+          const t = Math.min(1, (f - startFrame + 1) / fadeFrames);
+          const alpha = t * t * (3 - 2 * t);
+          for (const pixel of buckets[startFrame]!) {
+            const o = pixel * 4, c = pixel * 3;
+            frame[o] = Math.round(line[c + 2]! + (color[c + 2]! - line[c + 2]!) * alpha);
+            frame[o + 1] = Math.round(line[c + 1]! + (color[c + 1]! - line[c + 1]!) * alpha);
+            frame[o + 2] = Math.round(line[c]! + (color[c]! - line[c]!) * alpha);
+          }
+        }
+        await push(frame);
+      }
+      // Финальная картинка делает два мягких подпрыгивания и спокойно возвращается на место.
+      for (let f = 0; f < finaleFrames; f++) {
+        const t = (f + 1) / finaleFrames;
+        const hop = Math.abs(Math.sin(2 * Math.PI * t));
+        const damping = Math.exp(-2.0 * t);
+        const offsetY = -Math.round(24 * hop * damping);
+        await push(finalFrame, offsetY);
+      }
+    });
+    made.push(output);
+  }
+  console.log(`Ролики постепенного проявления: ${outDir}`);
+  return { outDir, files: made };
+}
+
 export async function renderColorVideos(options: ColorVideoOptions) {
   const { pairs, notes } = await findColorPairs(options.lineDir, options.colorDir);
   const outDir = path.resolve(options.outDir || path.join(factoryRoot, 'out', 'color-videos'));
@@ -1079,6 +1611,7 @@ export async function renderColorVideos(options: ColorVideoOptions) {
   const fps = Math.min(30, Math.max(8, options.fps ?? 24));
   const order = options.order ?? 'diagonal';
   const finale: FinaleMode = options.finale === 'lift' ? 'lift' : 'drop';
+  const style: ColorStyle = options.style === 'fill' || options.style === 'pencil' ? options.style : LINE_ONLY_STYLE;
   const layout = frames[options.size ?? 'pin'];
   const audioPath = options.audioPath?.trim() ?? '';
   const backgroundPath = options.backgroundPath?.trim() ?? '';
@@ -1096,7 +1629,7 @@ export async function renderColorVideos(options: ColorVideoOptions) {
   const total = seconds * fps;
   const intro = Math.round(fps * 0.8); // чёрно-белая страница в начале
   const fade = Math.round(fps * FINALE_SECONDS); // эффект появления готовой картинки
-  const hold = Math.max(fps, Math.round(total * 0.1)); // оригинал в конце
+  const hold = Math.max(fps, Math.round(total * 0.1)); // готовая картинка в конце
   const revealFrames = Math.max(fps, total - intro - fade - hold);
   const encoder = await ensureEncoder();
   const made: string[] = [];
@@ -1112,16 +1645,26 @@ export async function renderColorVideos(options: ColorVideoOptions) {
     while (used.has(name)) name = `${name}-2`;
     used.add(name);
     const output = path.join(outDir, `${name}.mp4`);
-    console.log(`${index + 1}/${pairs.length} ${path.basename(output)}`);
+    const lineOnly = !pair.color;
+    console.log(`${index + 1}/${pairs.length} ${path.basename(output)}${lineOnly ? ` (по чёрно-белой, ${style === 'pencil' ? 'карандаш' : 'заливка'})` : ''}`);
 
     const meta = await sharp(pair.line).metadata();
     const sourceW = meta.width ?? 1000;
     const sourceH = meta.height ?? 1000;
     const { w, h } = frameFit(sourceW, sourceH, layout.width, layout.height, false); // страница целиком, с полями
     const line = await loadRgb(pair.line, w, h);
-    const color = await loadRgb(pair.color, w, h);
-    const original = await loadOriginalBgra(pair.color, w, h);
-    const { buckets, regions, fills } = buildBuckets(line, w, h, revealFrames, order, color);
+    let original: Buffer | null = null;
+    let built: ReturnType<typeof buildBuckets>;
+    if (lineOnly) {
+      built = buildBuckets(line, w, h, revealFrames, order, null, { style, seed: hashString(name) });
+    } else {
+      const color = await loadRgb(pair.color, w, h);
+      original = await loadOriginalBgra(pair.color, w, h);
+      built = buildBuckets(
+        line, w, h, revealFrames, order, color, null,
+      );
+    }
+    const { buckets, regions, fills } = built;
     console.log(`  страница ${w}×${h} внутри ${layout.width}×${layout.height}, областей ${regions}`);
 
     const bgra = Buffer.alloc(w * h * 4, 255);
@@ -1175,17 +1718,18 @@ export async function renderColorVideos(options: ColorVideoOptions) {
 
       // 3. готовая картинка приподнимается / падает на стол
       const painted = Buffer.from(bgra);
+      const finalPage = original ?? painted; // без цветной пары финал - нарисованная версия
       for (let frame = 1; frame <= fade; frame++) {
         await drawFinale(
-          canvas, base, layout.width, layout.height, painted, original, mixed, w, h,
+          canvas, base, layout.width, layout.height, painted, finalPage, mixed, w, h,
           finaleState(frame / fade, finale),
         );
         await emit();
       }
 
-      // 4. оригинал лежит на столе
+      // 4. готовая страница лежит на столе
       await drawFinale(
-        canvas, base, layout.width, layout.height, painted, original, mixed, w, h,
+        canvas, base, layout.width, layout.height, painted, finalPage, mixed, w, h,
         finaleState(1, finale),
       );
       for (let frame = 0; frame < hold; frame++) await emit();
