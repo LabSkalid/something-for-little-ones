@@ -12,7 +12,7 @@ related:
   - woodland-animal-coloring-pages
   - farm-animal-coloring-pages
 pubDate: 2026-10-05
-updatedDate: 2026-11-27
+updatedDate: 2026-12-24
 keywords:
   - animal coloring pages
   - animal

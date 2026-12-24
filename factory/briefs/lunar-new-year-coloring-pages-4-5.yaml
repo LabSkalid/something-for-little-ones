@@ -1,0 +1,30 @@
+# One produce/redraw run = one age. Ages 4-5 only.
+# Preview goat-with-plum-blossoms against garden-coloring-pages/watering-can.png
+# and flower-coloring-pages/rose-bouquet.png before keeping it.
+
+slug: lunar-new-year-coloring-pages
+title: Lunar New Year Coloring Pages
+tagline: Lunar New Year coloring pages for ages 4 to 5.
+description: Lunar New Year coloring pages to print for kids ages 4 to 5.
+kind: seasonal
+ageBand: "4-5"
+order: 11
+accent: "#1D7AD6"
+ink: "#243038"
+keywords:
+  - lunar new year coloring pages
+related:
+  - winter-coloring-pages
+  - christmas-coloring-pages
+audience: parents of children ages 4 to 5
+style: A few large figures or one figure with two or three big props, on an empty white background. No room and no scenery. Simpler than a page for ages 5 to 6. Thick black outlines, pure white background, no shading, no text, no trademarked characters.
+ideas:
+  - slug: goat-with-plum-blossoms
+    title: Goat with Plum Blossoms Coloring Page
+    prompt: One adult Chinese zodiac ram standing beside one plum-blossom branch. The ram is a grown goat, not a baby kid and not a farm lamb. Huge curled ram horns that spiral beside the head, a clear beard under the chin, four legs, a small tail. The plum branch has three large five-petal blossoms and a few round buds. No grass, no fence, no lantern, no clouds, no extra animals. Empty white background. Large closed shapes a child can color.
+    difficulty: easy
+    age: "4-5"
+pins:
+  - id: set
+    title: Free Lunar New Year Coloring Pages
+    subtitle: Printable coloring pages

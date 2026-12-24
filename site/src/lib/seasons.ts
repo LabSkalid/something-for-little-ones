@@ -67,9 +67,9 @@ export const seasonWindows: SeasonWindow[] = [
   },
   {
     id: 'late-winter',
-    label: "Valentine's and winter",
-    blurb: 'Sweet February pages and a few more snowy pictures. Pick a set, then an age.',
-    themeIds: ['valentines-day-coloring-pages', 'winter-coloring-pages'],
+    label: "Lunar New Year and Valentine's",
+    blurb: 'Lunar New Year pages first, then Valentine pages and a few more snowy pictures. Pick a set, then an age.',
+    themeIds: ['lunar-new-year-coloring-pages', 'valentines-day-coloring-pages', 'winter-coloring-pages'],
     start: { month: 1, day: 2 },
     end: { month: 2, day: 16 },
   },

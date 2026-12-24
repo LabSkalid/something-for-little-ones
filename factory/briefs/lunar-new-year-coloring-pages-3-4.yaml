@@ -1,0 +1,29 @@
+# One produce/redraw run = one age. Ages 3-4 only.
+# Preview chinese-zodiac-goat against animal-coloring-pages/cute-fox.png before keeping it.
+
+slug: lunar-new-year-coloring-pages
+title: Lunar New Year Coloring Pages
+tagline: Lunar New Year coloring pages for ages 3 to 4.
+description: Lunar New Year coloring pages to print for kids ages 3 to 4.
+kind: seasonal
+ageBand: "3-4"
+order: 11
+accent: "#1D7AD6"
+ink: "#243038"
+keywords:
+  - lunar new year coloring pages
+related:
+  - winter-coloring-pages
+  - christmas-coloring-pages
+audience: parents of children ages 3 to 4
+style: One large subject, centered. Thick black outlines, pure white background, no shading, no text, no trademarked characters. No room and no crowd.
+ideas:
+  - slug: chinese-zodiac-goat
+    title: Chinese Zodiac Goat Coloring Page
+    prompt: One Chinese zodiac goat for Lunar New Year, standing and facing slightly to the side. Adult goat, not a baby farm kid. Large curled ram horns, a short beard, four legs, a small tail. Friendly face with two simple eyes. No flower, no grass, no fence, no lantern, no clothes, no background scene. One subject only, large on white.
+    difficulty: easy
+    age: "3-4"
+pins:
+  - id: set
+    title: Free Lunar New Year Coloring Pages
+    subtitle: Printable coloring pages

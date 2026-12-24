@@ -4,7 +4,7 @@ description: Easter coloring pages for ages 2 to 8. Eggs, bunnies, lambs, and ba
 tagline: Eggs, bunnies, lambs, and baskets, sorted by age, ages 2 to 8.
 kind: seasonal
 ageBand: "5-6"
-order: 10
+order: 11
 accent: "#1D7AD6"
 ink: "#243038"
 related:

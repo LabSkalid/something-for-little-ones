@@ -859,5 +859,63 @@
         "poppy-field"
       ]
     }
+  ],
+  "lunar-new-year-coloring-pages": [
+    {
+      "filename": "lunar-new-year-coloring-pages-collection-1.png",
+      "slugs": [
+        "huge-chinese-lantern",
+        "huge-chinese-dragon",
+        "huge-lucky-envelope",
+        "huge-mandarin-orange",
+        "huge-gold-coin",
+        "huge-chinese-fan",
+        "huge-plum-blossom",
+        "cute-dragon",
+        "lion-dance-head"
+      ]
+    },
+    {
+      "filename": "lunar-new-year-coloring-pages-collection-2.png",
+      "slugs": [
+        "chinese-zodiac-goat",
+        "chinese-dumplings",
+        "lucky-cat",
+        "chinese-drum",
+        "bamboo-plant",
+        "firecrackers",
+        "chinese-dragon-with-lantern",
+        "panda-with-bamboo",
+        "goat-with-plum-blossoms"
+      ]
+    },
+    {
+      "filename": "lunar-new-year-coloring-pages-collection-3.png",
+      "slugs": [
+        "lion-dance-puppy",
+        "mandarin-basket",
+        "lantern-and-plum-branch",
+        "chinese-new-year-dumplings",
+        "lucky-cat-with-coins",
+        "chinese-dragon-dance",
+        "lantern-festival",
+        "chinese-zodiac-animals",
+        "chinese-new-year-feast"
+      ]
+    },
+    {
+      "filename": "lunar-new-year-coloring-pages-collection-4.png",
+      "slugs": [
+        "lion-dance-performance",
+        "chinese-temple",
+        "chinese-fireworks",
+        "lucky-money-tree",
+        "year-of-the-goat",
+        "chinese-new-year-parade",
+        "dragon-palace",
+        "chinese-zodiac-wheel",
+        "year-of-the-goat-2027"
+      ]
+    }
   ]
 }

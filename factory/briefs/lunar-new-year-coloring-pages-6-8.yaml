@@ -1,0 +1,65 @@
+# One produce/redraw run = one age. Ages 6-8 only.
+# Preview chinese-garden against woodland-animal-coloring-pages/woodland-fox.png
+# and spring-coloring-pages/secret-spring-garden.png before redrawing the rest.
+
+slug: lunar-new-year-coloring-pages
+title: Lunar New Year Coloring Pages
+tagline: Lunar New Year coloring pages for ages 6 to 8.
+description: Lunar New Year coloring pages to print for kids ages 6 to 8.
+kind: seasonal
+ageBand: "6-8"
+order: 11
+accent: "#1D7AD6"
+ink: "#243038"
+keywords:
+  - lunar new year coloring pages
+related:
+  - winter-coloring-pages
+  - christmas-coloring-pages
+audience: parents of children ages 6 to 8
+style: A fuller Lunar New Year scene with many separate closed regions to color. Busier than a page for ages 5 to 6. Thick even black outlines, crayon-thick, never hairline, never gray, never sketch marks. Pure white background, no shading, no text, no trademarked characters.
+ideas:
+  - slug: chinese-new-year-parade
+    title: Chinese New Year Parade Coloring Page
+    prompt: A Lunar New Year street parade. One long Chinese dragon held on poles, two lion-dance costumes, a few musicians with a drum and cymbals, and several children carrying lanterns. Traditional shop fronts and hanging lanterns behind them. Fuller than a small scene, with many closed crayon-sized regions. Thick outlines. No tiny engraving, no crowd of dozens of faces.
+    difficulty: detailed
+    age: "6-8"
+  - slug: dragon-palace
+    title: Dragon Palace Coloring Page
+    prompt: A Chinese palace with two or three tiered roofs, a wide staircase, two stone lions, hanging lanterns, plum trees, and a lotus pond in front. Fuller setting, many closed regions. Thick outlines. No people.
+    difficulty: detailed
+    age: "6-8"
+  - slug: chinese-zodiac-wheel
+    title: Chinese Zodiac Wheel Coloring Page
+    prompt: A round Chinese zodiac wheel with twelve simple animal portraits in separate slices, a large flower in the center, two hanging lanterns, and a few plum blossoms around the rim. Each animal is a clear closed shape. Thick outlines. No tiny pattern fill.
+    difficulty: detailed
+    age: "6-8"
+  - slug: year-of-the-goat-2027
+    title: Year of the Goat 2027 Coloring Page
+    prompt: One adult Chinese zodiac ram in a garden. The ram is a grown goat, not a baby kid. Huge curled ram horns, a short beard, four legs. Around it a plum tree, two hanging lanterns, a small arched bridge, a pavilion, lotus flowers, and a stone path. Fuller garden scene. Thick outlines. No extra animals, no people.
+    difficulty: detailed
+    age: "6-8"
+  - slug: chinese-new-year-market
+    title: Chinese New Year Market Coloring Page
+    prompt: A Lunar New Year market stall street. Two stalls with dumplings, mandarins, flowers, and red envelopes, hanging lanterns, and a few shoppers. Fuller than a small scene. Thick outlines, large closed regions. No tiny engraving.
+    difficulty: detailed
+    age: "6-8"
+  - slug: chinese-garden
+    title: Chinese Garden Coloring Page
+    prompt: A Chinese garden with one pagoda, a stone bridge, a koi pond with three large koi, a plum tree, two hanging lanterns, and lotus flowers. Fuller setting. Thick outlines. No people.
+    difficulty: detailed
+    age: "6-8"
+  - slug: chinese-family-celebration
+    title: Chinese Family Celebration Coloring Page
+    prompt: A three-generation family around a round table with fish, dumplings, and oranges. A lantern, a plum branch in a vase, red envelopes, and a window behind them. Fuller room scene. Thick outlines. Faces simple and friendly. No tiny food engraving.
+    difficulty: detailed
+    age: "6-8"
+  - slug: lantern-festival-night
+    title: Lantern Festival Night Coloring Page
+    prompt: A lantern festival night. A stone bridge over water with lotus lanterns, families holding lanterns, traditional buildings, a pagoda, hanging lanterns, and a round moon. Fuller night scene. Thick outlines. No tiny star specks everywhere.
+    difficulty: detailed
+    age: "6-8"
+pins:
+  - id: set
+    title: Free Lunar New Year Coloring Pages
+    subtitle: Printable coloring pages

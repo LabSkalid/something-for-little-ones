@@ -4,7 +4,7 @@ description: Spring coloring pages for ages 3 to 8. Weather, flowers, and cottag
 tagline: Rain, flowers, cottages, and sunshine, sorted by age, ages 3 to 8. Not the Easter egg set.
 kind: seasonal
 ageBand: "3-4"
-order: 9
+order: 10
 accent: "#1D7AD6"
 ink: "#243038"
 related:

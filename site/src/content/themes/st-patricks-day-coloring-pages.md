@@ -4,7 +4,7 @@ description: St. Patrick's Day coloring pages for ages 2 to 8. Rainbows, shamroc
 tagline: Rainbows, shamrocks, pots of gold, and leprechaun fun, sorted by age, ages 2 to 8.
 kind: seasonal
 ageBand: "4-5"
-order: 8
+order: 9
 accent: "#1d7ad6"
 ink: "#243038"
 related:

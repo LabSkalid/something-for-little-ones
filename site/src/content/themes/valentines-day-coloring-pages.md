@@ -4,7 +4,7 @@ description: Valentine's Day coloring pages for ages 2 to 8. Hearts, gifts, and 
 tagline: Hearts, gifts, and friendly bunnies, sorted by age, ages 2 to 8.
 kind: seasonal
 ageBand: "6-8"
-order: 7
+order: 8
 accent: "#1d7ad6"
 ink: "#243038"
 related:
