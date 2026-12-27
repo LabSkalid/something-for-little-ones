@@ -358,14 +358,8 @@ async function createPages(body: {
   startJob(`Новые рисунки: ${ideas.map((idea) => idea.slug).join(', ')}`, async () => {
     await produce(briefPath, false);
     await rewriteThemeBody(slug);
-    console.log('Выкладываю PNG и PDF в хранилище. Без этого на сайте будут пустые карточки.');
-    try {
-      await uploadThemePrints(slug);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.log(`Тексты сайта записаны, в хранилище не вышло: ${message}`);
-      console.log('На странице рисования нажмите «Выложить в хранилище».');
-    }
+    console.log('Рисунки лежат в site/public/print. Проверьте папку. В хранилище они сами не уходят.');
+    console.log('Когда листы нормальные, нажмите «Выложить в хранилище».');
   });
 }
 
@@ -847,14 +841,7 @@ const server = http.createServer(async (req, res) => {
           try {
             await publishPrintAssets(theme, { file: tempFile, slug: sheet.slug, title: sheet.title });
             console.log(`Готово: заменены preview PNG, US Letter PDF и A4 PDF для ${theme}/${slug}. Описание и метаданные сайта не менялись.`);
-            console.log('Выкладываю заменённые файлы в хранилище.');
-            try {
-              await uploadThemePrints(theme);
-            } catch (error) {
-              const message = error instanceof Error ? error.message : String(error);
-              console.log(`На диске заменено, в хранилище не вышло: ${message}`);
-              console.log('На странице рисования нажмите «Выложить в хранилище».');
-            }
+            console.log('Файлы на диске. В хранилище сами не уходят — проверьте рисунок и нажмите «Выложить в хранилище».');
           } finally {
             await fs.rm(tempFile, { force: true });
           }
@@ -1248,13 +1235,7 @@ const server = http.createServer(async (req, res) => {
       const theme = String(body.theme ?? '').trim();
       if (!theme || theme === '__new__') throw new Error('Выберите подборку.');
       startJob(`Выкладываю картинки: ${theme}`, async () => {
-        const rclone = await findRclone();
-        await uploadToStorage(
-          rclone,
-          `картинки ${theme}`,
-          path.join(printRoot, theme),
-          `print/${theme}`,
-        );
+        await uploadThemePrints(theme);
       });
       return send(res, 202, { ok: true });
     }
@@ -1455,14 +1436,8 @@ const server = http.createServer(async (req, res) => {
         : theme ? `Перерисовка ${theme}` : 'Перерисовка всех листов';
       startJob(label, async () => {
         await redraw(theme, undefined, slugs);
-        console.log('Выкладываю перерисованные PNG и PDF в хранилище.');
-        try {
-          await uploadThemePrints(theme ?? '');
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          console.log(`На диске обновлено, в хранилище не вышло: ${message}`);
-          console.log('На странице рисования нажмите «Выложить в хранилище».');
-        }
+        console.log('Перерисованные файлы на диске. В хранилище сами не уходят.');
+        console.log('Проверьте рисунки и нажмите «Выложить в хранилище».');
       });
       return send(res, 202, { ok: true });
     }

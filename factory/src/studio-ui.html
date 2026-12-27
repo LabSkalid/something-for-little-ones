@@ -97,6 +97,31 @@
   .note {
     background: var(--soft); border-radius: 12px; padding: 0.8rem 1rem; margin: 0.6rem 0 1rem;
   }
+  .draw-block {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1rem 1.1rem 1.15rem;
+    margin: 0 0 1rem;
+    background: #fff;
+  }
+  .draw-block h2 { margin: 0 0 0.45rem; }
+  .draw-block > .hint:first-of-type { margin-top: 0; }
+  #themes-draw {
+    max-height: 280px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.15rem 0.55rem;
+    background: #fafbfc;
+  }
+  #panel-draw article {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    margin: 0.45rem 0;
+  }
+  #panel-draw article .row { margin-top: 0.45rem; }
   .note ol { margin: 0.45rem 0 0; padding-left: 1.2rem; color: var(--ink); }
   .note li { margin: 0.4rem 0; }
   .note strong { color: var(--ink); }
@@ -446,81 +471,111 @@
 
   <section id="panel-draw" class="panel">
     <p>Только картинки для сайта (PNG/PDF). Новые рисунки и <strong>Перерисовать</strong> — платная модель. <strong>Убрать квадраты</strong> — бесплатно: letter PDF с сайта заново на лист, без ИИ. Пины и тексты Pinterest — на вкладке <strong>Пины</strong>.</p>
-    <label for="image-model">Модель рисунка</label>
-    <select id="image-model">
-      <option value="openai/gpt-image-2">GPT Image 2 — прежняя модель</option>
-      <option value="x-ai/grok-imagine-image-2.0">Grok Imagine 2.0 — чистый контур, плотность около 5–6</option>
-    </select>
-    <p class="hint">Выбор сохраняется в factory/.env. Сейчас можно вернуться на GPT Image 2 или переключить на Grok, которым получился сад с карпами.</p>
-    <section id="themes-draw"></section>
-    <h2>Заменить готовый рисунок</h2>
-    <p class="hint">Загрузи готовую картинку. Фабрика создаст три файла для выбранного листа: PNG-превью сайта, PDF US Letter и PDF A4. Название, описание и другие тексты сайта останутся прежними.</p>
-    <label for="replace-theme">Подборка на сайте</label>
-    <select id="replace-theme"><option value="">Выбери подборку</option></select>
-    <label for="replace-sheet">Лист, который заменить</label>
-    <select id="replace-sheet" disabled><option value="">Сначала выбери подборку</option></select>
-    <label for="replace-file">Готовый рисунок (PNG, JPG или WebP)</label>
-    <input id="replace-file" type="file" accept="image/png,image/jpeg,image/webp">
-    <div class="row" style="margin-top:0.6rem"><button id="replace-submit" type="button">Заменить файлы листа</button></div>
-    <p id="replace-status" class="hint" aria-live="polite"></p>
-    <h2>Новые рисунки</h2>
-    <label for="theme">Подборка</label>
-    <select id="theme"></select>
-    <div id="new-fields" class="hidden">
-      <label for="title">Название новой подборки</label>
-      <input id="title" placeholder="Valentine's Day Coloring Pages">
-      <label for="theme-slug">Адрес страницы</label>
-      <input id="theme-slug" placeholder="valentines-day-coloring-pages" spellcheck="false">
-      <p class="hint">Этот адрес будет в ссылке. Его можно поправить, пока подборки ещё нет на сайте. Апостроф в название пишите как хотите: в адрес попадёт valentines-day, не valentine-s-day.</p>
-      <label for="kind">Тип</label>
-      <select id="kind">
-        <option value="evergreen">На любой день</option>
-        <option value="seasonal">Сезонная</option>
+
+    <section class="draw-block">
+      <h2>1. Модель</h2>
+      <label for="image-model">Модель рисунка</label>
+      <select id="image-model">
+        <option value="openai/gpt-image-2">GPT Image 2 — прежняя модель</option>
+        <option value="x-ai/grok-imagine-image-2.0">Grok Imagine 2.0 — чистый контур, плотность около 5–6</option>
       </select>
-    </div>
-    <label for="draw-age">Возраст этих рисунков</label>
-    <select id="draw-age">
-      <option value="2-3">2–3 · огромные простые фигуры</option>
-      <option value="3-4" selected>3–4 · толстые линии</option>
-      <option value="4-5">4–5 · чуть больше деталей</option>
-      <option value="5-6">5–6 · небольшая сцена</option>
-      <option value="6-8">6–8 · более плотная картинка</option>
-    </select>
-    <p class="hint">От возраста зависит и промпт модели, и поле age у листа на сайте.</p>
-    <label for="ideas">Рисунки, каждый с новой строки</label>
-    <textarea id="ideas" placeholder="Snow White and the Seven Dwarfs&#10;Goldilocks and the Three Bears: a girl at a table with three bowls and three bears"></textarea>
-    <p class="hint">До двоеточия — название на сайте. После двоеточия — сцена, если задаёте её сами. Явный адрес листа: <code>slug | Название</code> или <code>slug | Название: сцена</code>. Опечатки вроде buny → bunny фабрика поправит в названии и в адресе; в логе будет строка «Исправила опечатку».</p>
-    <div class="row">
-      <button id="create" type="button">Нарисовать новые</button>
-      <button id="draw-upload" class="quiet" type="button">Выложить в хранилище</button>
-      <button id="redraw-all" class="quiet" type="button">Перерисовать все листы</button>
-    </div>
-    <p class="hint">После рисования, замены и перерисовки PNG и PDF сами уходят в хранилище. «Выложить в хранилище» — повтор, если этот шаг оборвался. Текст страниц записывается в сайт; чтобы Cloudflare его увидел, нужен обычный деплой. «Перерисовать все» — платно и по всем подборкам. Пины здесь не собираются.</p>
-    <h2>Промпт модели</h2>
-    <p class="hint">Сюда дописывается возраст к любому сюжету. Если снова всплывёт динозавр или другая чужая фраза — сотрите её здесь и сохраните. Следующий рисунок уже возьмёт новый текст. Файл можно открыть и самой.</p>
-    <p id="prompt-file" class="hint"></p>
-    <label for="prompt-age">Возраст, чей текст правим</label>
-    <select id="prompt-age">
-      <option value="2-3">2–3</option>
-      <option value="3-4">3–4</option>
-      <option value="4-5">4–5</option>
-      <option value="5-6" selected>5–6</option>
-      <option value="6-8">6–8</option>
-      <option value="4-8">4–8 · книга</option>
-    </select>
-    <label for="prompt-cap">Добавка к сюжету</label>
-    <textarea id="prompt-cap" style="min-height:4.5rem"></textarea>
-    <label for="prompt-style">Стиль</label>
-    <textarea id="prompt-style" style="min-height:4.5rem"></textarea>
-    <label for="prompt-layout">Бюджет возраста — эта строка уходит и в картинку, и в план книги</label>
-    <textarea id="prompt-layout" style="min-height:6rem"></textarea>
-    <div class="row">
-      <button id="prompt-preview" class="quiet" type="button">Показать весь промпт</button>
-      <button id="prompt-save" type="button">Сохранить промпт</button>
-      <button id="prompt-reset" class="quiet" type="button">Вернуть исходный текст</button>
-    </div>
-    <p id="prompt-warning" class="hint"></p>
-    <textarea id="prompt-full" readonly style="min-height:8rem" placeholder="Здесь появится текст, который уйдёт в модель."></textarea>
+      <p class="hint">Выбор сохраняется в factory/.env. Сейчас можно вернуться на GPT Image 2 или переключить на Grok, которым получился сад с карпами.</p>
+    </section>
+
+    <section class="draw-block">
+      <h2>2. Уже на сайте</h2>
+      <p class="hint">У темы две кнопки: бесплатно пересобрать PDF или платно перерисовать все её листы.</p>
+      <section id="themes-draw"></section>
+      <div class="row">
+        <button id="redraw-all" class="quiet" type="button">Перерисовать все листы</button>
+      </div>
+    </section>
+
+    <section class="draw-block">
+      <h2>3. Заменить готовый рисунок</h2>
+      <p class="hint">Загрузи готовую картинку. Фабрика создаст три файла для выбранного листа: PNG-превью сайта, PDF US Letter и PDF A4. Название, описание и другие тексты сайта останутся прежними. В хранилище файл сам не уйдёт.</p>
+      <label for="replace-theme">Подборка на сайте</label>
+      <select id="replace-theme"><option value="">Выбери подборку</option></select>
+      <label for="replace-sheet">Лист, который заменить</label>
+      <select id="replace-sheet" disabled><option value="">Сначала выбери подборку</option></select>
+      <label for="replace-file">Готовый рисунок (PNG, JPG или WebP)</label>
+      <input id="replace-file" type="file" accept="image/png,image/jpeg,image/webp">
+      <div class="row" style="margin-top:0.6rem"><button id="replace-submit" type="button">Заменить файлы листа</button></div>
+      <p id="replace-status" class="hint" aria-live="polite"></p>
+    </section>
+
+    <section class="draw-block">
+      <h2>4. Новые рисунки</h2>
+      <label for="theme">Подборка</label>
+      <select id="theme"></select>
+      <div id="new-fields" class="hidden">
+        <label for="title">Название новой подборки</label>
+        <input id="title" placeholder="Valentine's Day Coloring Pages">
+        <label for="theme-slug">Адрес страницы</label>
+        <input id="theme-slug" placeholder="valentines-day-coloring-pages" spellcheck="false">
+        <p class="hint">Этот адрес будет в ссылке. Его можно поправить, пока подборки ещё нет на сайте. Апостроф в название пишите как хотите: в адрес попадёт valentines-day, не valentine-s-day.</p>
+        <label for="kind">Тип</label>
+        <select id="kind">
+          <option value="evergreen">На любой день</option>
+          <option value="seasonal">Сезонная</option>
+        </select>
+      </div>
+      <label for="draw-age">Возраст этих рисунков</label>
+      <select id="draw-age">
+        <option value="2-3">2–3 · огромные простые фигуры</option>
+        <option value="3-4" selected>3–4 · толстые линии</option>
+        <option value="4-5">4–5 · чуть больше деталей</option>
+        <option value="5-6">5–6 · небольшая сцена</option>
+        <option value="6-8">6–8 · более плотная картинка</option>
+      </select>
+      <p class="hint">От возраста зависит и промпт модели, и поле age у листа на сайте. Один запуск — один возраст.</p>
+      <label for="ideas">Рисунки, каждый с новой строки</label>
+      <textarea id="ideas" placeholder="Snow White and the Seven Dwarfs&#10;Goldilocks and the Three Bears: a girl at a table with three bowls and three bears"></textarea>
+      <p class="hint">До двоеточия — название на сайте. После двоеточия — сцена, если задаёте её сами. Явный адрес листа: <code>slug | Название</code> или <code>slug | Название: сцена</code>. Опечатки вроде buny → bunny фабрика поправит в названии и в адресе; в логе будет строка «Исправила опечатку».</p>
+      <div class="row">
+        <button id="create" type="button">Нарисовать новые</button>
+      </div>
+      <p class="hint">После рисования файлы остаются в <code>site\public\print</code>. Сначала откройте папку и проверьте листы. Пины сами не собираются — откройте вкладку «Пины».</p>
+    </section>
+
+    <section class="draw-block">
+      <h2>5. Выложить в хранилище</h2>
+      <p class="hint">Этот шаг отдельно. Берите его только после того, как рисунки в папке вас устраивают.</p>
+      <label for="draw-upload-theme">Какую подборку выложить</label>
+      <select id="draw-upload-theme"><option value="">Выбери подборку</option></select>
+      <div class="row">
+        <button id="draw-upload" type="button">Выложить в хранилище</button>
+      </div>
+      <p class="hint">Текст страниц уже записан на диск. Чтобы Cloudflare увидел новые страницы, нужен обычный деплой.</p>
+    </section>
+
+    <section class="draw-block">
+      <h2>6. Промпт модели</h2>
+      <p class="hint">Сюда дописывается возраст к любому сюжету. Если снова всплывёт динозавр или другая чужая фраза — сотрите её здесь и сохраните. Следующий рисунок уже возьмёт новый текст. Файл можно открыть и самой.</p>
+      <p id="prompt-file" class="hint"></p>
+      <label for="prompt-age">Возраст, чей текст правим</label>
+      <select id="prompt-age">
+        <option value="2-3">2–3</option>
+        <option value="3-4">3–4</option>
+        <option value="4-5">4–5</option>
+        <option value="5-6" selected>5–6</option>
+        <option value="6-8">6–8</option>
+        <option value="4-8">4–8 · книга</option>
+      </select>
+      <label for="prompt-cap">Добавка к сюжету</label>
+      <textarea id="prompt-cap" style="min-height:4.5rem"></textarea>
+      <label for="prompt-style">Стиль</label>
+      <textarea id="prompt-style" style="min-height:4.5rem"></textarea>
+      <label for="prompt-layout">Бюджет возраста — эта строка уходит и в картинку, и в план книги</label>
+      <textarea id="prompt-layout" style="min-height:6rem"></textarea>
+      <div class="row">
+        <button id="prompt-preview" class="quiet" type="button">Показать весь промпт</button>
+        <button id="prompt-save" type="button">Сохранить промпт</button>
+        <button id="prompt-reset" class="quiet" type="button">Вернуть исходный текст</button>
+      </div>
+      <p id="prompt-warning" class="hint"></p>
+      <textarea id="prompt-full" readonly style="min-height:8rem" placeholder="Здесь появится текст, который уйдёт в модель."></textarea>
+    </section>
   </section>
 
   <section id="panel-video" class="panel">
@@ -1465,6 +1520,12 @@
       replaceThemeEl.innerHTML = '<option value="">Выбери подборку</option>' + themes.map((theme) => `<option value="${esc(theme.slug)}">${esc(theme.title)}</option>`).join('');
       replaceThemeEl.value = replaceCurrent;
     }
+    const uploadThemeEl = document.querySelector('#draw-upload-theme');
+    const uploadCurrent = uploadThemeEl?.value || themeSelect.value || '';
+    if (uploadThemeEl) {
+      uploadThemeEl.innerHTML = '<option value="">Выбери подборку</option>' + themes.map((theme) => `<option value="${esc(theme.slug)}">${esc(theme.title)}</option>`).join('');
+      uploadThemeEl.value = uploadCurrent;
+    }
     newFields.classList.toggle('hidden', themeSelect.value !== '');
     importNewFields.classList.toggle('hidden', importTheme.value !== '__new__');
   }
@@ -1993,7 +2054,7 @@
   });
 
   document.querySelector('#draw-upload').addEventListener('click', async () => {
-    const theme = themeSelect.value;
+    const theme = document.querySelector('#draw-upload-theme').value || themeSelect.value;
     if (!theme) {
       logEl.textContent = 'Выберите подборку, которую выложить в хранилище.';
       return;
@@ -2042,7 +2103,7 @@
         return;
       }
       const age = document.querySelector('#draw-age').value;
-      logEl.textContent = `Рисование запущено для возраста ${age}. Ниже появится ход работы. В конце картинки уйдут в хранилище. Пины сами не собираются — откройте вкладку «Пины».`;
+      logEl.textContent = `Рисование запущено для возраста ${age}. Ниже появится ход работы. Картинки останутся в папке print. В хранилище их выкладывайте отдельно, после проверки. Пины сами не собираются — откройте вкладку «Пины».`;
     } catch (error) {
       logEl.textContent = 'Фабрика не отвечает. Закройте старое окно и снова откройте Open Factory.bat.\n' + String(error?.message || error);
     }
