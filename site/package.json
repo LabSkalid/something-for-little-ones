@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "indexnow": "node scripts/indexnow.mjs",
+    "season-deploy-crons": "node --experimental-strip-types scripts/print-season-deploy-crons.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },

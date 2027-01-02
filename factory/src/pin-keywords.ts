@@ -93,9 +93,7 @@ const synonyms: Record<string, string[]> = {
 
 export type PinSheetRef = { slug: string; title: string; age: string };
 
-export async function loadKeywordFile(filePath: string) {
-  const resolved = path.isAbsolute(filePath) ? filePath : path.join(factoryRoot, filePath);
-  const raw = await fs.readFile(resolved, 'utf8');
+export function parseKeywordText(raw: string) {
   const seen = new Set<string>();
   const keywords: string[] = [];
   for (const line of raw.split(/\r?\n/)) {
@@ -105,6 +103,12 @@ export async function loadKeywordFile(filePath: string) {
     keywords.push(keyword);
   }
   return keywords;
+}
+
+export async function loadKeywordFile(filePath: string) {
+  const resolved = path.isAbsolute(filePath) ? filePath : path.join(factoryRoot, filePath);
+  const raw = await fs.readFile(resolved, 'utf8');
+  return parseKeywordText(raw);
 }
 
 function tokens(value: string) {

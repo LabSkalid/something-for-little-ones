@@ -27,6 +27,7 @@ Each entry in `seasonWindows` needs:
 | `label` | Section heading (`This fall`, `This winter`) |
 | `blurb` | One short line under the heading |
 | `themeIds` | Theme folder ids from `src/content/themes/` (e.g. `halloween-coloring-pages`) |
+| `guideIds` | Guide ids from `src/content/guides/` for the homepage “For parents and teachers” block |
 | `start` / `end` | Inclusive `{ month, day }` (1-based month). May wrap the year (Dec → Jan) |
 
 Windows are checked **in array order**; the first match with a **non-empty** `themeIds` list wins. If `themeIds` is `[]`, that season is reserved but **hidden** until you add real theme ids.
@@ -38,8 +39,8 @@ Windows are checked **in array order**; the first match with a **non-empty** `th
 | Spring | Mar 1 – May 15 | Spring, Easter, Garden, St. Patrick’s |
 | Summer | Jun 1 – Aug 20 | Ocean (evergreen until a summer set exists) |
 | Fall | Sep 1 – Nov 23 | Fall, Halloween, Thanksgiving |
-| Winter | Nov 24 – Jan 1 | Winter, Christmas, Christian Christmas |
-| Late winter | Jan 2 – Feb 16 | Lunar New Year, Valentine’s, Winter |
+| Winter | Nov 24 – Dec 31 | Winter, Christmas, Christian Christmas |
+| Late winter | Jan 1 – Feb 16 | Winter, Lunar New Year, Valentine’s |
 
 ### When a new holiday set is ready
 
@@ -48,6 +49,32 @@ Windows are checked **in array order**; the first match with a **non-empty** `th
 3. Find the right window (or add one) and put the theme id in `themeIds` in the order you want cards to appear.
 4. Adjust `label` / `blurb` / dates if needed.
 5. Deploy — the strip updates on the next build (static site: date is fixed at build time).
+
+### Automatic deploy on season changes
+
+The homepage season is fixed at **build time**, so it only needs a new deploy when the calendar window changes — not every day. GitHub Actions workflow [`.github/workflows/site-scheduled-deploy.yml`](../.github/workflows/site-scheduled-deploy.yml) runs **eight times per year** at **06:00 UTC** on the boundary dates derived from `seasonWindows` (plus manual “Run workflow” anytime).
+
+After you change `start` / `end` in `seasons.ts`, regenerate the cron lines:
+
+```bash
+cd site && npm run season-deploy-crons
+```
+
+Paste the printed `cron:` entries into the workflow file.
+
+**Cost:** On a **public** GitHub repo, Actions minutes are free. A few builds per year is negligible. Cloudflare Pages free tier allows far more than eight production deploys annually. A daily rebuild was never required for cost on a public repo either — it was just unnecessary work.
+
+**One-time setup**
+
+1. Cloudflare dashboard → **My Profile** → **API Tokens** → create a token with **Cloudflare Pages — Edit** for the account that hosts the site.
+2. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → add:
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID` (from the Workers & Pages overview URL or `wrangler whoami`)
+3. Optional variable `CLOUDFLARE_PAGES_PROJECT` if the Pages project name is not `something-for-little-ones`.
+4. Copy AdSense-related **secrets** from your Cloudflare Pages build env into GitHub (names in `site/.env.example`) so `ads.txt` and ad slots match manual deploys.
+5. Push the workflow file to `main`. Confirm under **Actions** that “Site seasonal deploy” succeeds.
+
+If the site is already deployed only via Cloudflare’s Git integration and you prefer not to use an API token, you can instead trigger that integration with an empty commit on a schedule — the workflow above is the supported path for a direct `pages deploy`.
 
 Example — turning on Valentine’s once the set exists:
 

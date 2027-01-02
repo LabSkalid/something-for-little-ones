@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;color:#25282b;font:14px Arial,sans-serif}.wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px}.panel,.preview{background:#fff;border:1px solid #e1e4e7;border-radius:12px;padding:16px}.panel h2,.preview h2{font-size:16px;margin:0 0 14px}label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:9px;border:1px solid #cfd4d9;border-radius:7px;font:inherit}input[type=file]{padding:7px}input[type=range]{padding:0}button{border:0;border-radius:7px;background:#167e70;color:white;padding:10px 13px;cursor:pointer;font-weight:600}button.secondary{background:#edf0f2;color:#25282b}button:disabled{opacity:.45;cursor:default}.hint{font-size:12px;color:#697078;line-height:1.45}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.item{border:1px solid #dfe3e6;border-radius:9px;padding:8px}.item img{width:100%;aspect-ratio:2/3;object-fit:contain;background:#f1f2f3}.item small{display:block;overflow-wrap:anywhere;margin:5px 0}.item input{width:auto}.canvas{max-width:440px;margin:auto;background:#eee}.canvas canvas{width:100%;display:block}.status{position:sticky;top:8px;z-index:20;min-height:42px;margin-top:10px;padding:12px;border:1px solid #b8c7d0;border-radius:8px;background:#f3f7f9;color:#263943;font-weight:600;white-space:pre-wrap;box-shadow:0 2px 8px #00000012}.status.busy{background:#fff8e8;border-color:#e5c36a;color:#674b00}.status.ok{background:#edf8f0;border-color:#9bc9a5;color:#205b2c}.status.error{background:#fff0ef;border-color:#e0aaa5;color:#8a2119}.section{margin-top:18px;padding-top:14px;border-top:1px solid #e5e7e9}.wide{grid-column:1/-1}@media(max-width:850px){.wrap{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<section class="panel"><h2>Рекламный генератор</h2>
+<label>Папка с изображениями страниц</label><input id="folder" type="file" accept="image/*" webkitdirectory multiple><p class="hint">Выбери папку с PNG/JPG/WebP. Файлы сортируются по имени.</p>
+<label>Страниц в одном пине</label><select id="count"><option value="4">4 страницы</option><option value="9">9 страниц</option></select>
+<label>PNG-накладка с текстом</label><input id="overlay" type="file" accept="image/png">
+<label>Размер накладки: <span id="scaleLabel">90%</span></label><input id="scale" type="range" min="20" max="120" value="90">
+<label>Положение по вертикали: <span id="posLabel">50%</span></label><input id="pos" type="range" min="0" max="100" value="50">
+<label>Качество JPG: <span id="qualityLabel">82%</span></label><input id="quality" type="range" min="55" max="92" value="82">
+<div class="row"><button id="reload" class="secondary">Загрузить уже сохранённые рекламные пины</button></div><div class="row"><button id="save" disabled>Сохранить выбранный локально</button><button class="secondary" id="saveAll" disabled>Сохранить все локально</button></div><div class="row"><button class="secondary" id="upload" disabled>Отправить сохранённые в хранилище</button></div>
+<div class="status" id="status">Выбери папку с изображениями.</div>
+<div class="section"><h2>Тексты Pinterest</h2>
+<label>Ключевые фразы (по одной на строку или через запятую)</label><textarea id="keywords" rows="4" placeholder="printable coloring book&#10;animal coloring pages"></textarea>
+<label>Что рекламируем</label><input id="product" placeholder="Cute Garden Animals Coloring Book">
+<label>Тон / дополнительные указания (необязательно)</label><textarea id="notes" rows="2" placeholder="Amazon book, 60 pages, ages 4–8..."></textarea>
+<div class="row"><button id="write" class="secondary" disabled>Написать заголовки и описания</button></div>
+</div>
+<div class="section"><h2>Ссылки и доска</h2>
+<label>Ссылки (каждая строка: название | URL)</label><textarea id="links" rows="3" placeholder="Amazon | https://www.amazon.co.uk/...&#10;Ko-fi | https://ko-fi.com/..."></textarea>
+<p class="hint">Нужны две ссылки: Amazon и Ko-fi. Если в описании есть Printable или Digital — пин пойдёт на Ko-fi. Остальные фабрика распределит между магазинами примерно поровну, со случайным выбором при равенстве.</p>
+<label>Название доски Pinterest</label><input id="board" placeholder="Coloring Books">
+<label>ID доски Pinterest</label><input id="boardId" placeholder="1086000000000000000">
+<div class="row"><button id="saveSettings" class="secondary">Сохранить настройки</button><button id="queue">Добавить в рекламную очередь</button></div>
+<p class="hint">В очередь попадут только отмеченные ниже пины, которые уже отправлены в хранилище и имеют текст.</p>
+</div></section>
+<section class="preview"><h2>Предпросмотр</h2><div class="canvas"><canvas id="canvas" width="1000" height="1500"></canvas></div><div class="row" style="justify-content:center"><button class="secondary" id="prev">←</button><span id="page" style="padding:10px">—</span><button class="secondary" id="next">→</button></div>
+<div class="section"><h2>Рекламные пины</h2><p class="hint">Отметь изображения, которые нужно отправить в хранилище, подготовить или добавить в очередь.</p><div id="items" class="grid"></div></div>
+</section></div>
+<script>
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');let pages=[],overlay=null,pins=[],current=0,meta={};const batchId=new Date().toISOString().replace(/[-:TZ.]/g,'').slice(0,14);
+const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+function status(t,kind=''){const el=$('status');el.textContent=t;el.className='status'+(kind?' '+kind:'')}
+function load(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(Error(file.name))};im.src=u})}
+$('folder').onchange=async e=>{pages=[];for(const f of [...e.target.files].filter(x=>/^image\/(png|jpeg|webp)/.test(x.type)).sort((a,b)=>natural(a.name,b.name))){try{pages.push({name:f.name,img:await load(f)})}catch{}}build();status(`Страниц: ${pages.length}. Пинов: ${pins.length}.`)};
+$('overlay').onchange=async e=>{overlay=e.target.files[0]?await load(e.target.files[0]):null;draw()};
+function build(){pins=[];const n=Number($('count').value);for(let i=0;i<pages.length;i+=n)pins.push(pages.slice(i,i+n));current=0;draw();renderItems()}
+$('count').onchange=build;
+function cover(im,x,y,w,h){const r=Math.max(w/im.width,h/im.height),sw=w/r,sh=h/r;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)}
+function draw(){ctx.fillStyle='#fff';ctx.fillRect(0,0,1000,1500);const n=Number($('count').value),cols=n===4?2:3,margin=24,gap=12,cw=(1000-margin*2-gap*(cols-1))/cols,ch=(1500-margin*2-gap*(cols-1))/cols,pin=pins[current]||[];for(let i=0;i<n;i++){let x=margin+(i%cols)*(cw+gap),y=margin+Math.floor(i/cols)*(ch+gap);if(pin[i])cover(pin[i].img,x,y,cw,ch);else{ctx.fillStyle='#f0f1f2';ctx.fillRect(x,y,cw,ch)}}if(overlay){const w=1000*Number($('scale').value)/100,h=w*overlay.height/overlay.width,x=(1000-w)/2,y=(1500-h)*Number($('pos').value)/100;ctx.drawImage(overlay,x,y,w,h)}$('page').textContent=pins.length?`${current+1} / ${pins.length}`:'—'}
+['scale','pos','quality'].forEach(id=>$(id).oninput=()=>{$(id+'Label').textContent=$(id).value+'%';draw()});$('prev').onclick=()=>{current=Math.max(0,current-1);draw()};$('next').onclick=()=>{current=Math.min(pins.length-1,current+1);draw()};
+const previewUrls = new Map();
+function renderItems(){
+  $('items').innerHTML=pins.map((p,i)=>{const f=meta[i]||{};const filename=f.filename||`ad-${batchId}-${String(i+1).padStart(2,'0')}.jpg`;return `<div class="item"><img src="${f.preview||''}" id="thumb${i}" alt="Предпросмотр пина ${i+1}"><label><input type="checkbox" class="pick" data-i="${i}" checked> Пин ${i+1}</label><small>${filename}</small><small>${f.uploaded?'В R2':(f.saved?'Сохранён локально':'Ещё не сохранён')}</small><textarea rows="2" class="title" data-i="${i}" placeholder="Заголовок">${f.title||''}</textarea><textarea rows="3" class="desc" data-i="${i}" placeholder="Описание">${f.description||''}</textarea></div>`}).join('');
+  $('save').disabled=!pins.length;$('saveAll').disabled=!pins.length;$('upload').disabled=!Object.values(meta).some(x=>x&&x.saved&&!x.uploaded);$('write').disabled=!pins.length;$('queue').disabled=!pins.length;
+  for(let i=0;i<pins.length;i++){const thumb=$('thumb'+i);if(meta[i]?.preview)thumb.src=meta[i].preview;else if(previewUrls.has(i))thumb.src=previewUrls.get(i)}
+  renderPreviews();
+}
+let previewRenderToken=0;
+async function renderPreviews(){
+  const token=++previewRenderToken;
+  // makeBlob renders through the shared canvas/current index, so previews
+  // must be generated one at a time rather than concurrently.
+  for(let i=0;i<pins.length;i++){
+    if(token!==previewRenderToken)return;
+    if(meta[i]?.preview||previewUrls.has(i))continue;
+    try{
+      const blob=await makeBlob(i);
+      if(token!==previewRenderToken)return;
+      if(!blob)continue;
+      const url=URL.createObjectURL(blob);
+      previewUrls.set(i,url);
+      const thumb=$('thumb'+i);
+      if(thumb)thumb.src=url;
+    }catch(err){
+      console.warn('Не удалось создать предпросмотр пина',i,err);
+    }
+  }
+}
+async function makeBlob(i){const previous=current;current=i;draw();const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',Number($('quality').value)/100));current=previous;draw();return blob}
+async function saveIndexes(indexes){for(const i of indexes){const b=await makeBlob(i);if(!b)continue;const name=`ad-${batchId}-${String(i+1).padStart(2,'0')}.jpg`,data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});const response=await fetch('/api/ads/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:name,dataUrl:data})});const d=await response.json();if(!response.ok)throw Error(d.error||'Ошибка сохранения');const preview=URL.createObjectURL(b);if(previewUrls.has(i))URL.revokeObjectURL(previewUrls.get(i));previewUrls.set(i,preview);meta[i]={...(meta[i]||{}),filename:name,saved:true,uploaded:false,preview};status(`Сохранено в локальное хранилище: ${i+1} из ${indexes.length}`)}renderItems()}
+$('save').onclick=async()=>{const b=$('save');b.disabled=true;status('Сохраняю выбранный пин локально…','busy');try{await saveIndexes([current]);status('Пин сохранён локально. В облако он не отправлялся.','ok')}catch(e){status('ОШИБКА СОХРАНЕНИЯ: '+(e?.message||String(e)),'error')}finally{b.disabled=!pins.length}};
+$('saveAll').onclick=async()=>{const b=$('saveAll');b.disabled=true;const selected=[...document.querySelectorAll('.pick:checked')].map(x=>Number(x.dataset.i));status(`Сохраняю локально ${selected.length} пинов…`,'busy');try{await saveIndexes(selected);status(`Локально сохранено пинов: ${selected.length}. В облако они не отправлялись.`,'ok')}catch(e){status('ОШИБКА СОХРАНЕНИЯ: '+(e?.message||String(e)),'error')}finally{b.disabled=!pins.length}};
+$('upload').onclick=async()=>{const btn=$('upload');if(btn.disabled)return;const old=btn.textContent;btn.disabled=true;btn.textContent='Загружаю в R2…';status('Загружаю изображения в R2. Дождись подтверждения — до него пины не считаются загруженными.', 'busy');try{const r=await fetch('/api/ads/upload',{method:'POST'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||`Ошибка сервера (${r.status})`);const uploaded=new Set(d.uploaded||[]);meta=Object.fromEntries(Object.entries(meta).map(([k,v])=>[k,{...v,uploaded:uploaded.has(v.filename)}]));renderItems();status(`R2 подтвердил загрузку ${d.count} изображений. Теперь их можно добавить в рекламную очередь.`, 'ok')}catch(e){status('ЗАГРУЗКА НЕ ПОДТВЕРЖДЕНА: '+(e?.message||String(e)), 'error')}finally{btn.disabled=!Object.values(meta).some(x=>x&&x.saved&&!x.uploaded);btn.textContent=old}}
+$('write').onclick=async()=>{const btn=$('write');if(btn.disabled)return;btn.disabled=true;const old=btn.textContent;btn.textContent='Генерирую тексты…';status(`Отправляю запрос на генерацию ${pins.length} текстов. Это может занять некоторое время. Не закрывай вкладку.`, 'busy');try{const r=await fetch('/api/ads/copy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:pins.map((p,i)=>({filename:meta[i]?.filename||`ad-${batchId}-${String(i+1).padStart(2,'0')}.jpg`,subjects:p.map(x=>x.name)})),keywords:$('keywords').value,product:$('product').value,notes:$('notes').value})});const d=await r.json();if(!r.ok)throw Error(d.error||`Ошибка сервера (${r.status})`);if(!Array.isArray(d.items)||!d.items.length)throw Error('Сервер не вернул ни одного нового текста.');d.items.forEach(x=>{const i=pins.findIndex((p,j)=>(meta[j]?.filename||`ad-${batchId}-${String(j+1).padStart(2,'0')}.jpg`)===x.filename);if(i>=0)meta[i]={...(meta[i]||{}),title:x.title,description:x.description}});renderItems();status(`Готово: сервер вернул ${d.items.length} новых комплектов текстов из ${pins.length}. Тексты сохранены.`, 'ok')}catch(e){status('ГЕНЕРАЦИЯ НЕ ЗАВЕРШЕНА: '+(e?.message||String(e)), 'error')}finally{btn.disabled=!pins.length;btn.textContent=old}};
+function parsedLinks(){return $('links').value.split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [label,...u]=x.split('|');return {label:label.trim(),url:u.join('|').trim()}})}$('saveSettings').onclick=async()=>{const btn=$('saveSettings'),old=btn.textContent;btn.disabled=true;btn.textContent='Сохраняю…';status('Сохраняю ссылки и настройки доски…','busy');try{const links=parsedLinks();const r=await fetch('/api/ads/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({links,board:$('board').value,boardId:$('boardId').value})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||`Ошибка сервера (${r.status})`);status('Настройки сохранены.','ok')}catch(e){status('НАСТРОЙКИ НЕ СОХРАНЕНЫ: '+(e?.message||String(e)),'error')}finally{btn.disabled=false;btn.textContent=old}};
+$('queue').onclick=async()=>{const btn=$('queue');if(btn.disabled)return;const selected=[...document.querySelectorAll('.pick:checked')].map(x=>Number(x.dataset.i));if(!selected.length){status('Не выбрано ни одного пина.', 'error');return}const items=selected.map(i=>({filename:meta[i]?.filename||`ad-${batchId}-${String(i+1).padStart(2,'0')}.jpg`,title:document.querySelector(`.title[data-i="${i}"]`).value,description:document.querySelector(`.desc[data-i="${i}"]`).value,uploaded:!!meta[i]?.uploaded}));btn.disabled=true;const old=btn.textContent;btn.textContent='Отправляю в Google Sheets…';status(`Проверяю ${items.length} выбранных пинов и отправляю их в рекламную очередь.`, 'busy');try{const r=await fetch('/api/ads/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});const d=await r.json();if(!r.ok)throw Error(d.error||`Ошибка сервера (${r.status})`);status(`Google Sheets подтвердил ответ. Добавлено строк: ${d.added}. Уже существовали/пропущены: ${d.skipped}.`, 'ok')}catch(e){status('ОТПРАВКА НЕ ПОДТВЕРЖДЕНА: '+(e?.message||String(e)), 'error')}finally{btn.disabled=!pins.length;btn.textContent=old}};
+async function loadExistingAds(){
+  try{
+    const r=await fetch('/api/ads/state');const d=await r.json();
+    if(!r.ok)throw Error(d.error||'Не удалось загрузить рекламные пины');
+    if(d.config){
+      $('links').value=(d.config.links||[]).map(x=>`${x.label} | ${x.url}`).join('\\n');
+      $('board').value=d.config.board||'';$('boardId').value=d.config.boardId||'';
+    }
+    const files=d.files||[];
+    if(files.length){
+      // Restore existing R2/local files as editable cards. Public URL is derived
+      // from the exact filename returned by the local factory state endpoint.
+      pins=files.map(f=>[{name:f.filename,img:(()=>{const im=new Image();im.src=`https://files.somethingforlittleones.com/pins/ads/${encodeURIComponent(f.filename)}`;return im;})()}]);
+      meta={};
+      files.forEach((f,i)=>{meta[i]={filename:f.filename,uploaded:!!f.uploaded,saved:true,title:f.title||'',description:f.description||'',preview:`https://files.somethingforlittleones.com/pins/ads/${encodeURIComponent(f.filename)}`,restored:true};});
+      current=0;renderItems();draw();
+      status(`Восстановлено рекламных пинов: ${files.length}. Тексты можно перегенерировать или отредактировать.`);
+    } else {
+      status('Сохранённых рекламных пинов пока нет.');
+    }
+  }catch(e){status('Не удалось восстановить рекламные пины: '+e.message);}
+}
+$('reload').onclick=loadExistingAds;
+loadExistingAds();
+</script></body></html>

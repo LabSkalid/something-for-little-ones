@@ -1,0 +1,71 @@
+# Rebuilds the Astro site when the seasonal homepage window changes (see site/src/lib/seasons.ts).
+# Cron list: run `npm run season-deploy-crons` in site/ after editing season dates.
+# Manual any time: Actions → "Site seasonal deploy" → Run workflow.
+#
+# Required GitHub secrets (repo → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  — Cloudflare API token with "Cloudflare Pages — Edit"
+#   CLOUDFLARE_ACCOUNT_ID — Workers & Pages account id (dashboard URL or wrangler whoami)
+#
+# Optional repository variable (Settings → Secrets and variables → Actions → Variables):
+#   CLOUDFLARE_PAGES_PROJECT — Pages project name (default: something-for-little-ones)
+#
+# Optional secrets (same names as site/.env.example) so production ads.txt / AdSense match Cloudflare build:
+#   PUBLIC_ADSENSE_CLIENT, PUBLIC_ADSENSE_PUB, PUBLIC_ADSENSE_SLOT_TOP, …
+
+name: Site seasonal deploy
+
+on:
+  schedule:
+    # 06:00 UTC on each season boundary (~08:00 Kyiv winter)
+    - cron: '0 6 1 1 *'
+    - cron: '0 6 17 2 *'
+    - cron: '0 6 1 3 *'
+    - cron: '0 6 16 5 *'
+    - cron: '0 6 1 6 *'
+    - cron: '0 6 21 8 *'
+    - cron: '0 6 1 9 *'
+    - cron: '0 6 24 11 *'
+  workflow_dispatch:
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install and build
+        working-directory: site
+        env:
+          PUBLIC_GA_ID: ${{ secrets.PUBLIC_GA_ID }}
+          PUBLIC_PINTEREST_TAG: ${{ secrets.PUBLIC_PINTEREST_TAG }}
+          PUBLIC_CF_BEACON: ${{ secrets.PUBLIC_CF_BEACON }}
+          PUBLIC_ADSENSE_CLIENT: ${{ secrets.PUBLIC_ADSENSE_CLIENT }}
+          PUBLIC_ADSENSE_PUB: ${{ secrets.PUBLIC_ADSENSE_PUB }}
+          PUBLIC_ADSENSE_SLOT_TOP: ${{ secrets.PUBLIC_ADSENSE_SLOT_TOP }}
+          PUBLIC_ADSENSE_SLOT_ARTICLE: ${{ secrets.PUBLIC_ADSENSE_SLOT_ARTICLE }}
+          PUBLIC_ADSENSE_SLOT_FEED: ${{ secrets.PUBLIC_ADSENSE_SLOT_FEED }}
+          PUBLIC_ADSENSE_SLOT_SIDEBAR: ${{ secrets.PUBLIC_ADSENSE_SLOT_SIDEBAR }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: site
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT || 'something-for-little-ones' }} --branch=main

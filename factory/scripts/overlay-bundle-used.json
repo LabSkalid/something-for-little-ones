@@ -1306,5 +1306,202 @@
         "lantern-festival-night"
       ]
     }
+  ],
+  "religious-easter-coloring-pages": [
+    {
+      "filename": "religious-easter-coloring-pages-bundle-1.png",
+      "slugs": [
+        "huge-easter-cross",
+        "huge-easter-lamb",
+        "easter-dove",
+        "he-is-risen"
+      ]
+    },
+    {
+      "filename": "religious-easter-coloring-pages-bundle-2.png",
+      "slugs": [
+        "jesus-the-good-shepherd",
+        "angel-at-the-empty-tomb",
+        "the-holy-bible",
+        "easter-lilies-and-the-cross"
+      ]
+    },
+    {
+      "filename": "religious-easter-coloring-pages-bundle-3.png",
+      "slugs": [
+        "women-at-the-empty-tomb",
+        "the-resurrection-of-jesus",
+        "palm-sunday-in-jerusalem",
+        "the-last-supper"
+      ]
+    }
+  ],
+  "spring-coloring-pages": [
+    {
+      "filename": "spring-coloring-pages-bundle-1.png",
+      "slugs": [
+        "first-snowdrops",
+        "spring-sunshine",
+        "first-spring-flower",
+        "rainy-day"
+      ]
+    },
+    {
+      "filename": "spring-coloring-pages-bundle-2.png",
+      "slugs": [
+        "rainbow-in-the-sky",
+        "watering-flowers",
+        "spring-garden-gate",
+        "spring-rain-child"
+      ]
+    },
+    {
+      "filename": "spring-coloring-pages-bundle-3.png",
+      "slugs": [
+        "april-showers",
+        "cherry-blossom-tree",
+        "planting-seeds",
+        "kite-flying"
+      ]
+    },
+    {
+      "filename": "spring-coloring-pages-bundle-4.png",
+      "slugs": [
+        "snowdrops-and-spring-sunshine",
+        "spring-cottage",
+        "greenhouse-in-spring",
+        "spring-picnic"
+      ]
+    },
+    {
+      "filename": "spring-coloring-pages-bundle-5.png",
+      "slugs": [
+        "flowering-window",
+        "secret-spring-garden",
+        "spring-botanical-collection",
+        "after-the-rain"
+      ]
+    }
+  ],
+  "easter-coloring-pages": [
+    {
+      "filename": "easter-coloring-pages-bundle-1.png",
+      "slugs": [
+        "lamb-with-tulips",
+        "bunny-easter-eggs",
+        "easter-egg-hunt-adventure",
+        "bunny-with-easter-eggs"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-bundle-2.png",
+      "slugs": [
+        "bunny-with-buns",
+        "bunny-village-easter",
+        "bunny-easter-basket",
+        "easter-basket-eggs"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-bundle-3.png",
+      "slugs": [
+        "bunny-on-bike-with-eggs",
+        "easter-bunny-painting-egg",
+        "easter-candy-shop",
+        "bunny-family-picnic"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-bundle-4.png",
+      "slugs": [
+        "chicks-decorating-eggs",
+        "lamb-easter-basket",
+        "lamb-in-basket",
+        "lambs-in-a-field"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-bundle-5.png",
+      "slugs": [
+        "egg-with-bow",
+        "bow-easter-egg",
+        "baby-chicks-nest",
+        "chick-in-basket"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-bundle-6.png",
+      "slugs": [
+        "bunny-in-teacup",
+        "chick-and-egg",
+        "bunny-tractor-easter-eggs",
+        "easter-bunny"
+      ]
+    }
+  ],
+  "flower-coloring-pages": [
+    {
+      "filename": "flower-coloring-pages-bundle-1.png",
+      "slugs": [
+        "rose",
+        "sunflower",
+        "daisy",
+        "tulip"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-2.png",
+      "slugs": [
+        "cherry-blossom",
+        "lily",
+        "poppy",
+        "peony"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-3.png",
+      "slugs": [
+        "lavender",
+        "hibiscus",
+        "daffodil",
+        "pansy"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-4.png",
+      "slugs": [
+        "lotus",
+        "rose-bouquet",
+        "cherry-blossom-branch",
+        "orchid"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-5.png",
+      "slugs": [
+        "tulip-bunch",
+        "sunflower-pair",
+        "rose-garden",
+        "sunflower-patch"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-6.png",
+      "slugs": [
+        "daisy-patch",
+        "tulip-bed",
+        "cherry-blossom-tree",
+        "hydrangea-bush"
+      ]
+    },
+    {
+      "filename": "flower-coloring-pages-bundle-7.png",
+      "slugs": [
+        "lily-pond",
+        "flower-wreath",
+        "poppy-field",
+        "flower-window-box"
+      ]
+    }
   ]
 }

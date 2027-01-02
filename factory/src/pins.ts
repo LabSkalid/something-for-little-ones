@@ -15,7 +15,16 @@ const sansCandidates = [
   'C:/Windows/Fonts/arialbd.ttf',
 ];
 
-const wordmarkColors = ['#1d7ad6', '#2e9a45', '#c9a227'];
+const wordmarkPalettes: Record<string, string[]> = {
+  original: ['#1d7ad6', '#2e9a45', '#c9a227'],
+  blue: ['#145da0', '#2389da', '#69b7e8'],
+  green: ['#145a32', '#2e9a45', '#8abf55'],
+  gold: ['#8a5a00', '#c9a227', '#e6c65c'],
+  red: ['#a32638', '#d94f4f', '#ef8b5e'],
+  'single-blue': ['#1d7ad6'],
+  'single-green': ['#2e9a45'],
+  black: ['#1a1a1a'],
+};
 const fredokaWoff = path.join(siteRoot, 'node_modules', '@fontsource', 'fredoka', 'files', 'fredoka-latin-600-normal.woff');
 const roundedFallbacks = [
   { file: 'C:/Windows/Fonts/comic.ttf', family: 'Comic Sans MS' },
@@ -81,11 +90,12 @@ function wordmarkFontFile() {
   return roundedFallbacks.find((item) => fs.existsSync(item.file)) ?? null;
 }
 
-function wordmarkSvg(brand: string, baseline: number, size: number, family: string) {
+function wordmarkSvg(brand: string, baseline: number, size: number, family: string, palette = 'original') {
   let colorIndex = 0;
+  const colors = wordmarkPalettes[palette] ?? wordmarkPalettes.original;
   const letters = [...brand].map((char) => {
     if (char === ' ') return '<tspan> </tspan>';
-    const color = wordmarkColors[colorIndex % wordmarkColors.length];
+    const color = colors[colorIndex % colors.length];
     colorIndex += 1;
     return `<tspan fill="${color}">${xml(char)}</tspan>`;
   });
@@ -146,6 +156,7 @@ async function heroImage(image: Buffer) {
 
 export async function renderPin(options: {
   title: string;
+  titleColor?: string;
   accent: string;
   brand: string;
   image: Buffer;
@@ -155,22 +166,27 @@ export async function renderPin(options: {
   const iw = meta.width || 1;
   const ih = meta.height || 1;
 
-  const titleLines = options.title.trim() ? wrap(options.title, 28) : [];
+  const titleLines = options.title.trim() ? wrap(options.title, 26) : [];
   const hasTitle = titleLines.length > 0;
-  const titleSize = titleLines.length > 1 ? 40 : 46;
-  const titleLineH = titleSize + 10;
-  const brandSize = 36;
-  const labelSize = 34;
+  // Use the available pin width instead of keeping headings artificially narrow.
+  // Longer lines scale down only as much as needed; short headings can be larger.
+  const longestTitleLine = Math.max(0, ...titleLines.map((line) => line.length));
+  const titleSize = longestTitleLine
+    ? Math.min(78, Math.floor((PIN_W - 64) / (longestTitleLine * 0.62)))
+    : 78;
+  const titleLineH = titleSize + 14;
+  const brandSize = 64;
+  const labelSize = 52;
 
   const marginX = 32;
   const maxArtW = PIN_W - marginX * 2;
-  const brandH = 44;
+  const brandH = 76;
   // When the category heading is hidden, the brand sits directly above the art.
   // Give that transition extra room so the wordmark does not feel attached to the drawing.
-  const gapBrand = hasTitle ? 16 : 48;
-  const gapTitle = 28;
-  const gapLabel = 46;
-  const labelH = 42;
+  const gapBrand = hasTitle ? 18 : 48;
+  const gapTitle = 22;
+  const gapLabel = 32;
+  const labelH = 64;
   const titleH = titleLines.length * titleLineH;
   const textChrome = brandH + gapBrand + (hasTitle ? titleH + gapTitle : 0) + gapLabel + labelH;
   const maxArtH = PIN_H - 72 - textChrome;
@@ -193,10 +209,16 @@ export async function renderPin(options: {
   const wordmark = wordmarkFontFile();
   const href = `data:image/png;base64,${hero.toString('base64')}`;
   const display = wordmark?.family ?? 'Fredoka';
+  const titleColor =
+    options.titleColor && /^#[0-9a-fA-F]{6}$/.test(options.titleColor)
+      ? options.titleColor
+      : /^#[0-9a-fA-F]{6}$/.test(options.accent)
+        ? options.accent
+        : '#1A1A1A';
   const title = titleBaselines
     .map(
       (baseline, index) =>
-        `<text x="500" y="${baseline}" text-anchor="middle" font-family="${xml(display)}" font-size="${titleSize}" font-weight="600" fill="#1A1A1A">${xml(titleLines[index])}</text>`,
+        `<text x="500" y="${baseline}" text-anchor="middle" font-family="${xml(display)}" font-size="${titleSize}" font-weight="600" fill="${xml(titleColor)}">${xml(titleLines[index])}</text>`,
     )
     .join('');
 
@@ -269,8 +291,8 @@ export async function renderCollectionPin(options: {
   const pillY = bandY + Math.round((bandH - pillH) / 2);
   const titleLeft = 24;
   const titleMaxW = pillX - 20 - titleLeft;
-  const nameSize = fitLineSize(nameLine, titleMaxW, 74, 42);
-  const pagesSize = fitLineSize(pagesLine, titleMaxW, 66, 42);
+  const nameSize = fitLineSize(nameLine, titleMaxW, 74, 28);
+  const pagesSize = fitLineSize(pagesLine, titleMaxW, 66, 28);
   const titleGap = 4;
   const titleBlockH = nameSize + titleGap + pagesSize;
   const titleTop = bandY + Math.round((bandH - titleBlockH) / 2) + nameSize - 4;
@@ -294,7 +316,7 @@ export async function renderCollectionPin(options: {
         `<rect x="${cell.x + 1.5}" y="${cell.y + 1.5}" width="${cell.w - 3}" height="${cell.h - 3}" fill="none" stroke="#222222" stroke-width="3"/>`,
     )
     .join('');
-  const brandSize = 44;
+  const brandSize = 68;
   const frameSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${PIN_W}" height="${PIN_H}" viewBox="0 0 ${PIN_W} ${PIN_H}">
   ${frames}
@@ -306,8 +328,8 @@ export async function renderCollectionPin(options: {
   ${title}
   <rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="14" ry="14" fill="${pillFill}"/>
   ${pillText}
-  <text x="500" y="${PIN_H - 28}" text-anchor="middle" font-family="${xml(family)}" font-size="${brandSize}" font-weight="600" fill="#ffffff" stroke="#ffffff" stroke-width="12" stroke-linejoin="round">${xml(options.brand)}</text>
-  ${wordmarkSvg(options.brand, PIN_H - 28, brandSize, family)}
+  <text x="500" y="${PIN_H - 22}" text-anchor="middle" font-family="${xml(family)}" font-size="${brandSize}" font-weight="600" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round">${xml(options.brand)}</text>
+  ${wordmarkSvg(options.brand, PIN_H - 22, brandSize, family)}
 </svg>`;
 
   const pencils = await pinPencilsOverlay();
@@ -355,7 +377,7 @@ export function bundleOverlayPath(color: BundleOverlayColor) {
 }
 
 /** Room for wordmark on bundle-overlay PNG (scaled to 1000×1500). */
-const BUNDLE_OVERLAY_FOOTER_RESERVE = 112;
+const BUNDLE_OVERLAY_FOOTER_RESERVE = 148;
 const BUNDLE_OVERLAY_CELL_PAD_X = 8;
 const BUNDLE_OVERLAY_CELL_PAD_TOP = 8;
 const BUNDLE_OVERLAY_CELL_PAD_MID = 10;
@@ -388,7 +410,10 @@ export async function renderOverlayBundlePin(options: { images: Buffer[]; overla
       const iw = meta.width ?? artW;
       const ih = meta.height ?? artH;
       const left = cell.x + BUNDLE_OVERLAY_CELL_PAD_X + Math.round((artW - iw) / 2);
-      const top = cell.y + BUNDLE_OVERLAY_CELL_PAD_TOP + Math.round((artH - ih) / 2);
+      // Bottom-row art sits low in the cell so heads stay below the center oval.
+      const top = isBottomRow
+        ? cell.y + BUNDLE_OVERLAY_CELL_PAD_TOP + artH - ih
+        : cell.y + BUNDLE_OVERLAY_CELL_PAD_TOP + Math.round((artH - ih) / 2);
       return { input: png, left, top };
     }),
   );
@@ -467,7 +492,7 @@ export async function renderQuadPin(options: {
   const wordmark = wordmarkFontFile();
   const family = wordmark?.family ?? 'Fredoka';
   const title = options.title.trim() || 'Coloring Pages';
-  const titleSize = fitLineSize(title, 900, 46, 32);
+  const titleSize = fitLineSize(title, 900, 62, 38);
   const pages = await Promise.all(
     options.images.slice(0, 4).map(async (image) => {
       const flat = await sharp(image).flatten({ background: '#ffffff' }).png().toBuffer();
@@ -476,8 +501,8 @@ export async function renderQuadPin(options: {
     }),
   );
   const aspect = pages.reduce((sum, page) => sum + page.w / page.h, 0) / pages.length;
-  const gridTop = 172;
-  const gridBottom = 1392;
+  const gridTop = 204;
+  const gridBottom = 1360;
   const gapX = 20;
   const gapY = 18;
   const maxGridW = 940;
@@ -525,10 +550,10 @@ export async function renderQuadPin(options: {
     : '';
   const chromeSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${PIN_W}" height="${PIN_H}" viewBox="0 0 ${PIN_W} ${PIN_H}">
-  ${wordmarkSvg(options.brand, 68, 36, family)}
-  <text x="500" y="139" text-anchor="middle" font-family="${xml(family)}" font-size="${titleSize}" font-weight="700" fill="#1A1A1A">${xml(title)}</text>
+  ${wordmarkSvg(options.brand, 82, 64, family)}
+  <text x="500" y="164" text-anchor="middle" font-family="${xml(family)}" font-size="${titleSize}" font-weight="700" fill="#1A1A1A">${xml(title)}</text>
   ${frames}
-  <text x="500" y="1446" text-anchor="middle" font-family="${xml(family)}" font-size="32" font-weight="700" fill="${labelColor}" letter-spacing="1.4">FREE PRINTABLES</text>
+  <text x="500" y="1462" text-anchor="middle" font-family="${xml(family)}" font-size="50" font-weight="700" fill="${labelColor}" letter-spacing="1.4">FREE PRINTABLES</text>
 </svg>`;
   return sharp({
     create: { width: PIN_W, height: PIN_H, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } },
@@ -543,8 +568,8 @@ export async function renderBadgePin(image: Buffer, overlayFile = badgeOverlayFi
   if (!fs.existsSync(overlayFile)) throw new Error(`Missing badge overlay: ${overlayFile}`);
   const hero = await heroImage(image);
   const padX = 48;
-  const padTop = 250;
-  const padBottom = 170;
+  const padTop = 270;
+  const padBottom = 200;
   const artW = PIN_W - padX * 2;
   const artH = PIN_H - padTop - padBottom;
   const fitted = await sharp(hero)

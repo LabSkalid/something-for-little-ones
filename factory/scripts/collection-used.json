@@ -917,5 +917,81 @@
         "year-of-the-goat-2027"
       ]
     }
+  ],
+  "religious-easter-coloring-pages": [
+    {
+      "filename": "religious-easter-coloring-pages-collection-2.png",
+      "slugs": [
+        "huge-easter-cross",
+        "huge-easter-lamb",
+        "easter-dove",
+        "he-is-risen",
+        "the-holy-bible",
+        "easter-lilies-and-the-cross",
+        "jesus-the-good-shepherd",
+        "angel-at-the-empty-tomb",
+        "palm-sunday-in-jerusalem"
+      ]
+    }
+  ],
+  "spring-coloring-pages": [
+    {
+      "filename": "spring-coloring-pages-collection-1.png",
+      "slugs": [
+        "first-snowdrops",
+        "spring-sunshine",
+        "first-spring-flower",
+        "rainy-day",
+        "rainbow-in-the-sky",
+        "watering-flowers",
+        "spring-garden-gate",
+        "spring-rain-child",
+        "april-showers"
+      ]
+    },
+    {
+      "filename": "spring-coloring-pages-collection-2.png",
+      "slugs": [
+        "cherry-blossom-tree",
+        "planting-seeds",
+        "kite-flying",
+        "snowdrops-and-spring-sunshine",
+        "spring-cottage",
+        "greenhouse-in-spring",
+        "spring-picnic",
+        "flowering-window",
+        "secret-spring-garden"
+      ]
+    }
+  ],
+  "easter-coloring-pages": [
+    {
+      "filename": "easter-coloring-pages-collection-1.png",
+      "slugs": [
+        "lamb-with-tulips",
+        "bunny-easter-eggs",
+        "easter-egg-hunt-adventure",
+        "bunny-with-easter-eggs",
+        "bunny-with-buns",
+        "bunny-village-easter",
+        "bunny-easter-basket",
+        "easter-basket-eggs",
+        "bunny-on-bike-with-eggs"
+      ]
+    },
+    {
+      "filename": "easter-coloring-pages-collection-2.png",
+      "slugs": [
+        "easter-bunny-painting-egg",
+        "easter-candy-shop",
+        "bunny-family-picnic",
+        "chicks-decorating-eggs",
+        "lamb-easter-basket",
+        "lamb-in-basket",
+        "lambs-in-a-field",
+        "egg-with-bow",
+        "bow-easter-egg"
+      ]
+    }
   ]
 }

@@ -7,7 +7,7 @@ import { readSite } from './brand.ts';
 import { footerHeight, stampSite, stripSiteFooter } from './footer.ts';
 import { pngToPdf } from './pdf.ts';
 import { writePinterestCopy } from './pin-copy.ts';
-import { loadKeywordFile, matchKeywords, sheetsForPin } from './pin-keywords.ts';
+import { loadKeywordFile, parseKeywordText, matchKeywords, sheetsForPin } from './pin-keywords.ts';
 import {
   type BundleOverlayColor,
   BUNDLE_OVERLAY_COLORS,
@@ -61,6 +61,11 @@ export type PinBuildOptions = {
   accent?: string;
   /** Banner title. Empty = collection title from the theme. */
   heading?: string;
+  /** Heading shown above the artwork on plain single pins. Empty = theme title. */
+  singleHeading?: string;
+  /** Heading color on plain single pins. */
+  singleHeadingColor?: string;
+  /** Color scheme for the wordmark on plain single pins. */
   /** Which bundle style to build. Default classic (unchanged behavior). */
   collectionBundles?: CollectionBundleKind;
   /** Overlay frame color, or random with light balancing per theme run. */
@@ -87,6 +92,7 @@ export type PinCopyOnlyOptions = {
   keywords?: string;
   /** Text file, one search phrase per line. Matched per pin from sheet titles and slugs. */
   keywordsFile?: string;
+  keywordsText?: string;
 };
 
 type PinRow = {
@@ -215,7 +221,12 @@ function parseCsv(raw: string): string[][] {
   return rows;
 }
 
-async function keywordPool(file?: string) {
+async function keywordPool(file?: string, text?: string) {
+  if (text != null) {
+    const pool = parseKeywordText(text);
+    console.log(`keywords upload: ${pool.length} phrases`);
+    return pool;
+  }
   if (!file?.trim()) return [];
   const pool = await loadKeywordFile(file.trim());
   console.log(`keywords file: ${pool.length} phrases`);
@@ -515,7 +526,8 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
   const overwrite = Boolean(options.overwrite);
   const keywords = (options.keywords ?? '').trim();
   const keywordsFile = (options.keywordsFile ?? '').trim();
-  const pool = await keywordPool(keywordsFile);
+  const keywordsText = options.keywordsText;
+  const pool = await keywordPool(keywordsFile, keywordsText);
   const selected = new Set((options.filenames ?? []).filter(Boolean));
 
   const manifest = await readManifest();
@@ -545,7 +557,7 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
       console.log(`pin copy: new CSV row for ${filename}`);
     }
 
-    if (keywordsFile) {
+    if (keywordsFile || keywordsText != null) {
       const before = row.keywords ?? '';
       const matched = await matchedKeywordLine(pool, row.filename);
       if (matched) row.keywords = matched;
@@ -567,7 +579,7 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
   };
 
   if (!copyTargets.length && !keywordsUpdated) {
-    if (keywordsFile) finishKeywords(0, 0);
+    if (keywordsFile || keywordsText != null) finishKeywords(0, 0);
     else {
       console.log(
         overwrite
@@ -588,7 +600,7 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
     return { updated: 0, skipped: 0, phrases, keywordsUpdated, pinsUpdated: keywordsUpdated };
   }
 
-  if (!keywordsFile) {
+  if (!keywordsFile && keywordsText == null) {
     for (const row of copyTargets) {
       if (!row.keywords && keywords) row.keywords = keywords;
     }
@@ -637,7 +649,7 @@ export async function writePinCopyOnly(options: PinCopyOnlyOptions = {}) {
   for (const filename of copyMap.keys()) pinsUpdated.add(filename);
 
   await writeManifest(manifest);
-  if (keywordsFile) finishKeywords(updated, pinsUpdated.size);
+  if (keywordsFile || keywordsText != null) finishKeywords(updated, pinsUpdated.size);
   console.log(`pin copy only done: ${updated} row(s) in pins.csv`);
   console.log(`manifest: ${path.join(pinRoot, 'pins.csv')}`);
   return {
@@ -1244,8 +1256,14 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
 
     const title = data.title;
     const heading = String(options.heading ?? '').trim() || title;
+    const singleHeading = String(options.singleHeading ?? '').trim() || title;
     const override = String(options.accent ?? '').trim();
     const accent = /^#[0-9a-fA-F]{6}$/.test(override) ? override : data.accent || '#1d7ad6';
+    // By default, the heading above a single pin uses the same theme accent
+    // as the lower FREE PRINTABLE label; an explicit heading color overrides it.
+    const singleHeadingColor = options.singleHeadingColor && /^#[0-9a-fA-F]{6}$/.test(options.singleHeadingColor)
+      ? options.singleHeadingColor
+      : accent;
     const themeRows: PinRow[] = [];
     const existingPinNames = new Set(await listPinPngFilenames(themeId));
 
@@ -1276,7 +1294,13 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
           console.log(`skip existing pin ${filename}`);
           continue;
         }
-        await pushSingle(page, filename, await renderPin({ title, accent, brand: site.name, image: page.image }));
+        await pushSingle(page, filename, await renderPin({
+          title: singleHeading,
+          titleColor: singleHeadingColor,
+          accent,
+          brand: site.name,
+          image: page.image,
+        }));
         singles += 1;
       }
     }

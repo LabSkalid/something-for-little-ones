@@ -8,16 +8,16 @@ import { ageBandLabel, ageBands, ageSpanLabel } from '../lib/ages';
 import { pinPath, sheetAssets, themePath } from '../lib/paths';
 import { publisherRef, websiteId } from '../lib/schema';
 import { seasonalCollectionEyebrow } from '../lib/seasonal-label';
-import { getCurrentSeason } from '../lib/seasons';
+import {
+  compareSeasonalThemeOrder,
+  getCurrentSeason,
+  pickHomepageGuideIds,
+  seasonSpotlightThemeIds,
+} from '../lib/seasons';
 
 const themes = (await getCollection('themes')).sort((a, b) => a.data.order - b.data.order);
 const sheets = await getCollection('sheets');
-const guides = (await getCollection('guides'))
-  .sort(
-    (x, y) =>
-      y.data.pubDate.getTime() - x.data.pubDate.getTime() || x.data.order - y.data.order,
-  )
-  .slice(0, 3);
+const allGuides = await getCollection('guides');
 const everyday = themes.filter((theme) => theme.data.kind !== 'seasonal');
 const holidays = themes.filter((theme) => theme.data.kind === 'seasonal');
 const sheetAges = (themeId: string) =>
@@ -84,23 +84,30 @@ const holidayNames: Record<string, string> = {
 const shortThemeTitle = (title: string) => title.replace(/ Coloring Pages$/i, '');
 
 const season = getCurrentSeason();
-const seasonIds = new Set<string>(season?.themeIds ?? []);
 
 // Holiday grid: in-season holidays first, the rest in their normal order.
 const holidayTiles = holidays
   .slice()
-  .sort((a, b) => a.data.order - b.data.order)
+  .sort((a, b) =>
+    compareSeasonalThemeOrder(a.id, a.data.order, b.id, b.data.order, season),
+  )
   .map((theme) => ({
     theme,
     title: holidayNames[theme.id] ?? shortThemeTitle(theme.data.title),
   }));
 const themesById = new Map(themes.map((theme) => [theme.id, theme]));
 const seasonThemes = season
-  ? season.themeIds.flatMap((id) => {
+  ? seasonSpotlightThemeIds(season).flatMap((id) => {
       const theme = themesById.get(id);
       return theme ? [theme] : [];
     })
   : [];
+
+const guidesById = new Map(allGuides.map((guide) => [guide.id, guide]));
+const guides = pickHomepageGuideIds(season).flatMap((id) => {
+  const guide = guidesById.get(id);
+  return guide ? [guide] : [];
+});
 
 // Any everyday theme not listed above (e.g. new themes) gets its own chip automatically.
 const claimedThemeIds = new Set(subjectChoices.flatMap((choice) => choice.ids));
@@ -203,6 +210,10 @@ const jsonLd = {
         <div class="theme-grid">
           {seasonThemes.map((theme) => {
             const art = cover(theme.id);
+            const eyebrow =
+              theme.data.kind === 'seasonal'
+                ? seasonalCollectionEyebrow(theme.id)
+                : ageBandLabel(theme.data.ageBand);
             return (
               <ThemeCard
                 href={themePath(theme.id)}
@@ -210,7 +221,7 @@ const jsonLd = {
                 image={art.src}
                 imageAlt={art.alt}
                 count={art.count}
-                eyebrow={seasonalCollectionEyebrow(theme.id)}
+                eyebrow={eyebrow}
               />
             );
           })}

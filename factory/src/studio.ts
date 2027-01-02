@@ -598,37 +598,30 @@ async function buildMakeQueue(theme?: string): Promise<QueueRow[]> {
   return JSON.parse(await fs.readFile(path.join(outDir, 'make-queue.json'), 'utf8')) as QueueRow[];
 }
 
-async function sendRowsToSheet(rows: QueueRow[]) {
+async function sendRowsToSheet(rows: QueueRow[], sheetName = 'make-queue', rememberStandardPins = true): Promise<{ added: number; skipped: number }> {
   const url = (process.env.SHEET_WEBHOOK_URL ?? '').trim();
   const token = (process.env.SHEET_WEBHOOK_TOKEN ?? '').trim();
-  if (!url) {
-    console.log(
-      'Таблица пока не подключена: в файле .env нет SHEET_WEBHOOK_URL. Очередь лежит в factory\\out\\pinterest\\make-queue.csv.',
-    );
-    return;
-  }
+  if (!url) throw new Error('Не подключён SHEET_WEBHOOK_URL в .env.');
   let added = 0;
   let skipped = 0;
   for (let i = 0; i < rows.length; i += 100) {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ token, rows: rows.slice(i, i + 100) }),
+      body: JSON.stringify({ token, sheet: sheetName, rows: rows.slice(i, i + 100) }),
       redirect: 'follow',
     });
-    const text = await response.text();
+    const responseText = await response.text();
     let data: { ok?: boolean; added?: number; skipped?: number; error?: string };
-    try {
-      data = JSON.parse(text);
-    } catch {
-      throw new Error(`Таблица ответила не так, как ожидалось: ${text.slice(0, 200)}`);
-    }
+    try { data = JSON.parse(responseText); }
+    catch { throw new Error(`Таблица ответила не так, как ожидалось: ${responseText.slice(0, 200)}`); }
     if (!data.ok) throw new Error(`Таблица отказала: ${data.error ?? 'неизвестная ошибка'}`);
-    added += data.added ?? 0;
-    skipped += data.skipped ?? 0;
-    await rememberShippedPins(rows.slice(i, i + 100).map((row) => row.filename));
+    added += Number(data.added ?? 0);
+    skipped += Number(data.skipped ?? 0);
+    if (rememberStandardPins) await rememberShippedPins(rows.slice(i, i + 100).map((row) => row.filename));
   }
-  console.log(`Таблица: добавлено новых строк — ${added}, уже были — ${skipped}.`);
+  console.log(`Таблица ${sheetName}: добавлено новых строк — ${added}, уже были — ${skipped}.`);
+  return { added, skipped };
 }
 
 async function publishPins(theme?: string) {
@@ -674,12 +667,188 @@ async function publishPins(theme?: string) {
   await sendRowsToSheet(rows);
 }
 
+const adsRoot = path.join(factoryRoot, 'out', 'ads-pins');
+const adsConfigPath = path.join(factoryRoot, 'out', 'ads-config.json');
+const adsCopyPath = path.join(factoryRoot, 'out', 'ads-copy.json');
+const adsUploadedPath = path.join(factoryRoot, 'out', 'ads-uploaded.json');
+const adsPublicBase = 'https://files.somethingforlittleones.com/pins/ads';
+
+async function readAdsJson<T>(file: string, fallback: T): Promise<T> {
+  try { return JSON.parse(await fs.readFile(file, 'utf8')) as T; } catch { return fallback; }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, await fs.readFile(uiPath, 'utf8'), 'text/html');
     }
+    if (req.method === 'GET' && url.pathname === '/ads') {
+      return send(res, 200, await fs.readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), 'ads-studio.html'), 'utf8'), 'text/html');
+    }
+    if (req.method === 'GET' && url.pathname === '/api/ads/state') {
+      const config = await readAdsJson(adsConfigPath, { links: [], board: '', boardId: '' });
+      const copy = await readAdsJson<Record<string, { title?: string; description?: string }>>(adsCopyPath, {});
+      const uploaded = new Set(await readAdsJson<string[]>(adsUploadedPath, []));
+      await fs.mkdir(adsRoot, { recursive: true });
+      const files = (await fs.readdir(adsRoot)).filter((name) => name.toLowerCase().endsWith('.jpg')).map((filename) => ({ filename, uploaded: uploaded.has(filename), ...(copy[filename] ?? {}) }));
+      return send(res, 200, { config, files });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ads/save') {
+      const body = await readBody(req);
+      const filename = path.basename(String(body.filename ?? '')).replace(/[^a-zA-Z0-9._-]/g, '-');
+      const dataUrl = String(body.dataUrl ?? '');
+      if (!/^ad-[a-zA-Z0-9_-]+\.jpg$/i.test(filename)) throw new Error('Некорректное имя рекламного пина.');
+      const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) throw new Error('Не удалось прочитать JPG.');
+      const bytes = Buffer.from(match[1], 'base64');
+      if (bytes.length > 12 * 1024 * 1024) throw new Error('Файл слишком большой (больше 12 МБ).');
+      await fs.mkdir(adsRoot, { recursive: true });
+      await fs.writeFile(path.join(adsRoot, filename), bytes);
+      const uploaded = new Set(await readAdsJson<string[]>(adsUploadedPath, []));
+      uploaded.delete(filename);
+      await fs.writeFile(adsUploadedPath, JSON.stringify([...uploaded], null, 2), 'utf8');
+      return send(res, 200, { ok: true, filename, bytes: bytes.length });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ads/upload') {
+      await fs.mkdir(adsRoot, { recursive: true });
+      const names = (await fs.readdir(adsRoot)).filter((name) => /^ad-[a-zA-Z0-9_-]+\.jpg$/i.test(name));
+      if (!names.length) throw new Error('Сначала сохраните хотя бы один рекламный пин.');
+      const uploadedBefore = new Set(await readAdsJson<string[]>(adsUploadedPath, []));
+      const pending = names.filter((name) => !uploadedBefore.has(name));
+      if (!pending.length) {
+        return send(res, 200, { ok: true, count: 0, skipped: names.length, message: 'Все рекламные пины уже находятся в хранилище.' });
+      }
+      startJob(`Рекламные пины: отправляю ${pending.length} новых изображений в хранилище; уже загруженных пропущено: ${names.length - pending.length}`, async () => {
+        const rclone = await findRclone();
+        // Upload only files not recorded as uploaded. Never pass the full adsRoot.
+        const uploadRoot = path.join(factoryRoot, 'out', '.ads-upload-pending');
+        await fs.rm(uploadRoot, { recursive: true, force: true });
+        await fs.mkdir(uploadRoot, { recursive: true });
+        try {
+          for (const name of pending) {
+            await fs.copyFile(path.join(adsRoot, name), path.join(uploadRoot, name));
+          }
+          await uploadToStorage(rclone, 'новые рекламные пины', uploadRoot, 'pins/ads', ['--include', '/*.jpg']);
+          const previous = new Set(await readAdsJson<string[]>(adsUploadedPath, []));
+          pending.forEach((name) => previous.add(name));
+          await fs.writeFile(adsUploadedPath, JSON.stringify([...previous], null, 2), 'utf8');
+          console.log(`В R2 отправлено новых рекламных пинов: ${pending.length}. Уже загруженных пропущено: ${names.length - pending.length}.`);
+          console.log(`Рекламные пины доступны по адресу ${adsPublicBase}/`);
+        } finally {
+          await fs.rm(uploadRoot, { recursive: true, force: true });
+        }
+      });
+      return send(res, 202, { ok: true, count: pending.length, skipped: names.length - pending.length });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ads/config') {
+      const body = await readBody(req);
+      const rawLinks = Array.isArray(body.links) ? body.links.map((item) => ({ label: String(item?.label ?? '').trim(), url: String(item?.url ?? '').trim() })).filter((item) => item.url) : [];
+      for (const item of rawLinks) if (!/^https:\/\//i.test(item.url)) throw new Error(`Ссылка «${item.label}» должна начинаться с https://`);
+      const amazon = rawLinks.find((item) => /amazon/i.test(item.label) || /amazon\./i.test(item.url));
+      const kofi = rawLinks.find((item) => /ko[- ]?fi/i.test(item.label) || /ko-fi\.com/i.test(item.url));
+      if (!amazon || !kofi) throw new Error('Нужны ровно две ссылки: Amazon и Ko-fi. Подпиши каждую строку Amazon или Ko-fi.');
+      if (amazon.url === kofi.url) throw new Error('Ссылки Amazon и Ko-fi должны быть разными.');
+      const config = { links: [{ label: 'Amazon', url: amazon.url }, { label: 'Ko-fi', url: kofi.url }], board: String(body.board ?? '').trim(), boardId: String(body.boardId ?? '').trim() };
+      await fs.mkdir(path.dirname(adsConfigPath), { recursive: true });
+      await fs.writeFile(adsConfigPath, JSON.stringify(config, null, 2), 'utf8');
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ads/copy') {
+      const body = await readBody(req);
+      const items = Array.isArray(body.items) ? body.items as Array<{ filename?: string; subjects?: string[] }> : [];
+      if (!items.length) throw new Error('Нет рекламных пинов для текста.');
+      const keywords = String(body.keywords ?? '').split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean).slice(0, 30).join(', ');
+      const product = String(body.product ?? '').trim();
+      const notes = String(body.notes ?? '').trim();
+      const system = [
+        'You write Pinterest promotional pin titles and descriptions for Something for Little Ones coloring products.',
+        'Write fluent, natural American English for parents and teachers. Treat the supplied keywords as search phrases to use selectively, not as exact strings that must be copied.',
+        'Use correct English word order and grammar. Never force awkward phrases such as “coloring page animal”, “large area cute coloring page animal”, or other keyword fragments. Rephrase them naturally while preserving the search intent.',
+        'For this batch, create an approximately even mix of two product angles: about half of the descriptions promote a printable/digital coloring PDF for Ko-fi, and the other half promote the physical coloring book for Amazon. Keep the split as close to 50/50 as the batch size allows.',
+        'For every Ko-fi-oriented description, naturally include the exact word “printable” or “digital” so the factory can assign the Ko-fi link. Do not use either word in Amazon-oriented descriptions; describe the physical coloring book instead.',
+        'Do not mention both stores or include URLs. Do not add generic calls to action or promotional sign-offs. Do not mention the brand unless it is part of the supplied product name.',
+        'Return JSON only: an array with filename, title, description for every supplied item.',
+        'Titles must be under 100 characters. Descriptions should be 2 natural, useful sentences with one or two relevant search phrases where they fit. Avoid keyword stuffing and repetitive sentence patterns.',
+        'Vary the angle across pins: subject, simple line art, garden animals, preschool coloring, quiet creative time, or the complete book, as supported by the supplied details.',
+        'Do not invent product features, page counts, ages, formats, or availability. Do not claim all pages have a feature unless the supplied details confirm it. Do not include URLs, hashtags, emoji, or markdown.'
+      ].join(' ');
+      const user = `Product: ${product || 'Printable coloring product'}\nExtra details: ${notes}\nKeywords: ${keywords}\nPins: ${JSON.stringify(items)}\nReturn one result per filename.`;
+      const reply = await chat(system, user, 0.9);
+      const raw = reply.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/,'').trim();
+      const start = raw.indexOf('['), end = raw.lastIndexOf(']');
+      if (start < 0 || end < start) throw new Error('ИИ не вернул список рекламных текстов.');
+      const parsed = JSON.parse(raw.slice(start, end + 1)) as Array<{ filename?: string; title?: string; description?: string }>;
+      const result = parsed.map((item) => ({ filename: String(item.filename ?? ''), title: String(item.title ?? '').trim(), description: String(item.description ?? '').trim() })).filter((item) => item.filename && item.title && item.description);
+      if (!result.length) throw new Error('ИИ не вернул готовые заголовки и описания.');
+      const existing = await readAdsJson<Record<string, { title?: string; description?: string }>>(adsCopyPath, {});
+      result.forEach((item) => { existing[item.filename] = { title: item.title, description: item.description }; });
+      await fs.mkdir(path.dirname(adsCopyPath), { recursive: true });
+      await fs.writeFile(adsCopyPath, JSON.stringify(existing, null, 2), 'utf8');
+      return send(res, 200, { ok: true, items: result });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ads/queue') {
+      const body = await readBody(req);
+      const items = Array.isArray(body.items) ? body.items as Array<{ filename?: string; title?: string; description?: string; uploaded?: boolean }> : [];
+      const config = await readAdsJson(adsConfigPath, { links: [] as Array<{ label: string; url: string }>, board: '', boardId: '' });
+      if (!config.board || !config.boardId) throw new Error('Сначала укажи название и ID Pinterest-доски и сохрани настройки.');
+      const amazonLink = config.links.find((link: { label: string; url: string }) => /amazon/i.test(link.label) || /amazon\./i.test(link.url));
+      const kofiLink = config.links.find((link: { label: string; url: string }) => /ko[- ]?fi/i.test(link.label) || /ko-fi\.com/i.test(link.url));
+      if (!amazonLink || !kofiLink) throw new Error('В настройках должны быть сохранены обе ссылки: Amazon и Ko-fi.');
+
+      // Persist any text edited in the current browser batch, then build the
+      // queue from every saved ad image, not only the most recently generated batch.
+      const copy = await readAdsJson<Record<string, { title?: string; description?: string }>>(adsCopyPath, {});
+      for (const item of items) {
+        const filename = path.basename(String(item.filename ?? ''));
+        const title = String(item.title ?? '').trim();
+        const description = String(item.description ?? '').trim();
+        if (filename && title && description) copy[filename] = { title, description };
+      }
+      await fs.mkdir(path.dirname(adsCopyPath), { recursive: true });
+      await fs.writeFile(adsCopyPath, JSON.stringify(copy, null, 2), 'utf8');
+
+      await fs.mkdir(adsRoot, { recursive: true });
+      const uploaded = new Set(await readAdsJson<string[]>(adsUploadedPath, []));
+      const names = (await fs.readdir(adsRoot))
+        .filter((name) => /^ad-[a-zA-Z0-9_-]+\.jpg$/i.test(name))
+        .sort((a, b) => a.localeCompare(b));
+      const ready: Array<{ filename: string; title: string; description: string; forcedKofi: boolean }> = [];
+      let skipped = 0;
+      for (const filename of names) {
+        const title = String(copy[filename]?.title ?? '').trim();
+        const description = String(copy[filename]?.description ?? '').trim();
+        // R2 upload tracking is independent from Google Sheets delivery.
+        // Older ad batches may already exist in R2 even if ads-uploaded.json
+        // was not preserved or was updated by a later upload. Do not use that
+        // marker to exclude a pin from the sheet queue; title + description
+        // are the required local metadata for a queue row.
+        if (!title || !description) { skipped++; continue; }
+        ready.push({ filename, title, description, forcedKofi: /\b(?:printable|digital)\b/i.test(description) });
+      }
+      if (!ready.length) throw new Error('Нет готовых рекламных пинов: нужны сохранённые изображения, загруженные в R2, с заголовком и описанием.');
+
+      // Descriptions explicitly advertising a printable/digital product always go to Ko-fi.
+      // Remaining pins are assigned to whichever shop currently has fewer pins in this batch;
+      // ties are randomized, keeping the final split as close to 50/50 as possible.
+      let kofiCount = ready.filter((item) => item.forcedKofi).length;
+      let amazonCount = 0;
+      const rows: QueueRow[] = ready.map((item) => {
+        let store: 'amazon' | 'kofi';
+        if (item.forcedKofi) store = 'kofi';
+        else if (amazonCount < kofiCount) store = 'amazon';
+        else if (kofiCount < amazonCount) store = 'kofi';
+        else store = Math.random() < 0.5 ? 'amazon' : 'kofi';
+        if (store === 'amazon') amazonCount++; else if (!item.forcedKofi) kofiCount++;
+        const link = store === 'kofi' ? kofiLink : amazonLink;
+        return { filename: item.filename, board: config.board, board_id: config.boardId, image_url: `${adsPublicBase}/${encodeURIComponent(item.filename)}`, title: item.title, description: item.description, link: link.url, status: 'ready', post_at: '', pin_id: '', posted_at: '', notes: link.label };
+      });
+      if (!(process.env.SHEET_WEBHOOK_URL ?? '').trim()) throw new Error('Не подключён SHEET_WEBHOOK_URL в .env. Рекламную очередь пока нельзя отправить в Google Sheets.');
+      const result = await sendRowsToSheet(rows, 'ads-queue', false);
+      console.log(`Рекламная очередь: проверено сохранённых пинов ${names.length}, отправлено на проверку таблице ${rows.length}, без готовых данных или без R2 ${skipped}.`);
+      return send(res, 200, { ok: true, added: result.added, skipped: result.skipped + skipped, attempted: rows.length, checked: names.length });
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/book/styles') {
       const files = (await fs.readdir(briefsRoot)).filter((name) => name.endsWith('.yaml'));
       const styles = [];
@@ -1287,11 +1456,13 @@ const server = http.createServer(async (req, res) => {
       const overwrite = Boolean(body.overwrite);
       const keywords = body.keywords ? String(body.keywords) : '';
       const keywordsFile = body.keywordsFile != null ? String(body.keywordsFile).trim() : '';
-      if (body.keywordsFile != null && !keywordsFile) {
-        throw new Error('Укажите путь к txt-файлу: одна фраза на строку.');
+      const keywordsText = body.keywordsText != null ? String(body.keywordsText) : undefined;
+      if (body.keywordsFile != null && !keywordsFile && keywordsText == null) {
+        throw new Error('Выберите TXT-файл с ключевыми фразами.');
       }
-      if (keywordsFile && !theme) throw new Error('Выберите тему.');
-      const label = keywordsFile
+      if ((keywordsFile || keywordsText != null) && !theme) throw new Error('Выберите тему.');
+      const hasKeywordFile = Boolean(keywordsFile) || keywordsText != null;
+      const label = hasKeywordFile
         ? [
             `Ключевики из файла: ${theme}`,
             overwrite ? 'с заменой уже написанных текстов' : 'старые тексты не затираю',
@@ -1312,8 +1483,9 @@ const server = http.createServer(async (req, res) => {
             overwrite,
             keywords,
             keywordsFile: keywordsFile || undefined,
+            keywordsText,
           });
-          if (keywordsFile) {
+          if (hasKeywordFile) {
             console.log('Картинки не перерисовывала и в хранилище не отправляла.');
             return;
           }
@@ -1385,6 +1557,8 @@ const server = http.createServer(async (req, res) => {
         keywords: body.keywords ? String(body.keywords) : '',
         accent,
         heading: body.heading ? String(body.heading).trim() : undefined,
+        singleHeading: body.singleHeading ? String(body.singleHeading).trim() : undefined,
+        singleHeadingColor: body.singleHeadingColor ? String(body.singleHeadingColor).trim() : undefined,
         collectionBundles,
         overlayColor,
         quadOutline: Boolean(body.quadOutline),
@@ -1416,8 +1590,10 @@ const server = http.createServer(async (req, res) => {
           : '',
         mode === 'collection' || mode === 'both' ? 'старые бандлы не трогаю' : '',
         options.removeOld ? 'затереть одиночные' : '',
-        options.heading ? `надпись «${options.heading}»` : '',
-        accent ? `плашка ${accent}` : '',
+        options.heading ? `надпись бандла «${options.heading}»` : '',
+        options.singleHeading ? `надпись одиночных «${options.singleHeading}»` : '',
+        options.singleHeadingColor ? `цвет заголовка одиночных ${options.singleHeadingColor}` : '',
+        accent ? `цвет FREE PRINTABLE ${accent}` : '',
       ]
         .filter(Boolean)
         .join(', ');

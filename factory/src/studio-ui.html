@@ -174,6 +174,7 @@
   <div class="tabs" role="tablist">
     <button class="tab active" type="button" data-tab="import">Картинки на сайт</button>
     <button class="tab" type="button" data-tab="pins">Пины</button>
+    <button class="tab" type="button" data-tab="ads">Рекламные пины</button>
     <button class="tab" type="button" data-tab="kdp">Книга Amazon</button>
     <button class="tab" type="button" data-tab="book">Нарисовать книгу</button>
     <button class="tab" type="button" data-tab="draw">Рисовать (платно)</button>
@@ -662,6 +663,10 @@
     <pre id="video-pairs" style="min-height:4rem">Пары ещё не смотрели.</pre>
   </section>
 
+  <section id="panel-ads" class="panel" style="padding:0;overflow:hidden">
+    <iframe src="/ads" title="Рекламные пины" style="display:block;width:100%;height:1500px;border:0;background:#f5f6f8"></iframe>
+  </section>
+
   <section id="panel-pins" class="panel">
     <div class="note">
       <strong>Как выложить пины</strong>
@@ -704,6 +709,16 @@
       <label><input type="radio" name="pin-single-style" value="both"> Оба вида</label>
     </div>
     <p class="hint">Бейдж сохраняется как <code>-badge.png</code> и не затирает обычный одиночный пин. Уже собранный бейдж второй раз не рисуется. В таблицу попадает отдельной строкой.</p>
+    <div id="pin-single-plain-options">
+      <label for="pin-single-heading">Надпись над рисунком</label>
+      <input id="pin-single-heading" placeholder="По умолчанию — название подборки">
+      <p class="hint">Оставьте пустым, чтобы использовать название подборки. Настройка действует только на обычные одиночные пины.</p>
+      <label for="pin-single-heading-color">Цвет надписи сверху</label>
+      <div class="color-row">
+        <input id="pin-single-heading-color" type="color" value="#1a1a1a" aria-label="Цвет заголовка одиночного пина">
+        <input id="pin-single-heading-color-hex" type="text" value="#1a1a1a" maxlength="7" spellcheck="false" aria-label="HEX цвета заголовка одиночного пина">
+      </div>
+    </div>
     <div id="pin-badge-pick-wrap" hidden>
       <label for="pin-badge-id">Плашка сверху</label>
       <select id="pin-badge-id"></select>
@@ -767,9 +782,17 @@
 
   <label for="pin-keywords">Ключевики для Pinterest (через запятую)</label>
   <input id="pin-keywords" placeholder="free coloring pages, printable coloring pages">
+  <div class="row" style="margin-top:0.45rem;align-items:center">
+    <button id="pin-keywords-upload-trigger" class="quiet" type="button">Прикрепить TXT с ключами</button>
+    <span id="pin-keywords-upload-name" class="hint">Файл не выбран</span>
+  </div>
+  <input id="pin-keywords-upload-file" type="file" accept=".txt,text/plain" hidden>
+  <p class="hint">Одна ключевая фраза на строку. После загрузки фразы появятся в поле выше; их можно отредактировать.</p>
 
-  <label for="pin-accent">Цвет плашки с названием</label>
-  <p class="hint">Цвета сайта. Можно оставить как в теме.</p>
+  </div>
+  <div id="pin-accent-options">
+  <label for="pin-accent">Цвет нижней надписи FREE PRINTABLE</label>
+  <p class="hint">Этот цвет виден и на одиночных пинах, даже если бандлы не собираются. Для бандлов он также задаёт цвет плашки.</p>
   <div class="swatches" id="pin-accent-swatches">
     <button class="swatch" type="button" data-color="#1d7ad6" title="Синий" style="background:#1d7ad6"></button>
     <button class="swatch" type="button" data-color="#c45c26" title="Оранжевый" style="background:#c45c26"></button>
@@ -783,6 +806,7 @@
     <input id="pin-accent-hex" type="text" value="#1d7ad6" maxlength="7" spellcheck="false" aria-label="HEX цвета">
     <button id="pin-accent-theme" class="quiet" type="button">Как в теме</button>
   </div>
+  <div id="pin-accent-preview" style="margin-top:.55rem;padding:.55rem .8rem;border:1px solid #d8d8d8;border-radius:8px;text-align:center;font-weight:700;letter-spacing:1px;color:#1d7ad6">FREE PRINTABLE</div>
   </div>
 
   <label class="check" style="margin-top:0.8rem">
@@ -856,8 +880,9 @@
   <h2>Ключевики из файла</h2>
   <p id="pin-keywords-dialog-theme" class="hint">Тема не выбрана</p>
   <p class="hint">Обычный txt, одна фраза на строку. Подходящие фразы записываются в колонку keywords у пинов этой темы. Пустые заголовки и описания дописываются. Уже написанные тексты остаются, пока не отметите галочку ниже. Картинки не перерисовываются и в хранилище не отправляются.</p>
-  <label for="pin-keywords-file">Путь к txt-файлу</label>
-  <input id="pin-keywords-file" type="text" placeholder="C:\keywords\valentines.txt" spellcheck="false">
+  <label for="pin-keywords-file">TXT-файл с ключевыми фразами</label>
+  <input id="pin-keywords-file" type="file" accept=".txt,text/plain">
+  <p id="pin-keywords-file-name" class="hint">Файл не выбран. Одна ключевая фраза на строку.</p>
   <label class="check" style="margin-top:0.8rem">
     <input id="pin-keywords-overwrite" type="checkbox">
     Заменить уже написанные тексты пинов (заголовки и описания)
@@ -1103,6 +1128,8 @@
     const hex = normalizeHex(color) || '#1d7ad6';
     document.querySelector('#pin-accent').value = hex;
     document.querySelector('#pin-accent-hex').value = hex;
+    const preview = document.querySelector('#pin-accent-preview');
+    if (preview) preview.style.color = hex;
     document.querySelectorAll('#pin-accent-swatches .swatch').forEach((btn) => {
       btn.classList.toggle('active', normalizeHex(btn.dataset.color) === hex);
     });
@@ -1120,7 +1147,11 @@
       : 'Все подборки (выбор листов недоступен — лучше собирать по одной теме)';
     pinSheetsWrap.classList.toggle('hidden', !theme);
     pinSheetsEl.innerHTML = '';
-    setPinAccent(theme ? themeAccent(theme) : '#1d7ad6');
+    const defaultThemeAccent = theme ? themeAccent(theme) : '#1d7ad6';
+    setPinAccent(defaultThemeAccent);
+    document.querySelector('#pin-single-heading').value = '';
+    document.querySelector('#pin-single-heading-color').value = defaultThemeAccent;
+    document.querySelector('#pin-single-heading-color-hex').value = defaultThemeAccent;
     document.querySelector('input[name="pin-heading-mode"][value="theme"]').checked = true;
     const headingEl = document.querySelector('#pin-heading');
     headingEl.value = '';
@@ -1218,6 +1249,8 @@
       ? `Тема: ${theme}`
       : 'Тема не выбрана';
     document.querySelector('#pin-keywords-overwrite').checked = false;
+    document.querySelector('#pin-keywords-file').value = '';
+    document.querySelector('#pin-keywords-file-name').textContent = 'Файл не выбран. Одна ключевая фраза на строку.';
     pinKeywordsDialog.showModal();
     document.querySelector('#pin-keywords-file').focus();
   }
@@ -1227,9 +1260,19 @@
       logEl.textContent = 'Выберите тему кнопкой «Ключевики из файла» у подборки.';
       return;
     }
-    const keywordsFile = document.querySelector('#pin-keywords-file').value.trim();
-    if (!keywordsFile) {
-      logEl.textContent = 'Вставьте путь к txt-файлу, по одной фразе на строку.';
+    const fileInput = document.querySelector('#pin-keywords-file');
+    const file = fileInput.files?.[0];
+    if (!file) {
+      logEl.textContent = 'Сначала выберите TXT-файл с ключевыми фразами.';
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') {
+      logEl.textContent = 'Нужен обычный TXT-файл.';
+      return;
+    }
+    const keywordsText = await file.text();
+    if (!keywordsText.trim()) {
+      logEl.textContent = 'В выбранном файле нет ключевых фраз.';
       return;
     }
     const overwrite = document.querySelector('#pin-keywords-overwrite').checked;
@@ -1242,7 +1285,7 @@
         theme: pinKeywordsTheme,
         mode: 'both',
         overwrite,
-        keywordsFile,
+        keywordsText,
       }),
     });
     const data = await response.json();
@@ -1272,7 +1315,9 @@
     document.querySelector('#pin-quad-options').hidden = !quad;
     document.querySelector('#pin-quad-color-wrap').hidden = !quad || !document.querySelector('#pin-quad-outline').checked;
     const singleStyle = document.querySelector('input[name="pin-single-style"]:checked')?.value || 'plain';
+    document.querySelector('#pin-accent-options').hidden = !(classic || (singlesOn && singleStyle !== 'badge'));
     document.querySelector('#pin-badge-pick-wrap').hidden = !singlesOn || (singleStyle !== 'badge' && singleStyle !== 'both');
+    document.querySelector('#pin-single-plain-options').hidden = !singlesOn || singleStyle === 'badge';
     const hint = document.querySelector('#pin-bundle-hint');
     if (kind === 'overlay') hint.textContent = 'PNG-рамка: 4 новых листа → один -bundle-N. Старые бандлы не перезаписываются.';
     else if (kind === 'quad') hint.textContent = 'Сетка 4: шапка, 4 листа, внизу FREE PRINTABLES. Обводка тонкая и только вокруг картинок.';
@@ -1365,6 +1410,11 @@
           : '',
         accent: normalizeHex(document.querySelector('#pin-accent-hex').value || document.querySelector('#pin-accent').value),
         singleStyle: document.querySelector('input[name="pin-single-style"]:checked')?.value || 'plain',
+        singleHeading: document.querySelector('#pin-single-heading').value.trim(),
+        singleHeadingColor: normalizeHex(
+          document.querySelector('#pin-single-heading-color-hex').value ||
+          document.querySelector('#pin-single-heading-color').value
+        ) || '#1a1a1a',
         collectionBundles,
         overlayColor: document.querySelector('#pin-overlay-color').value,
         quadOutline: document.querySelector('#pin-quad-outline').checked,
@@ -2021,6 +2071,18 @@
   document.querySelector('#pin-accent-theme').addEventListener('click', () => {
     setPinAccent(pinTargetTheme ? themeAccent(pinTargetTheme) : '#1d7ad6');
   });
+  document.querySelector('#pin-single-heading-color').addEventListener('input', (event) => {
+    document.querySelector('#pin-single-heading-color-hex').value = event.target.value;
+  });
+  document.querySelector('#pin-single-heading-color-hex').addEventListener('change', (event) => {
+    const hex = normalizeHex(event.target.value);
+    if (hex) {
+      document.querySelector('#pin-single-heading-color').value = hex;
+      event.target.value = hex;
+    } else {
+      event.target.value = document.querySelector('#pin-single-heading-color').value;
+    }
+  });
   document.querySelector('#pin-sheets-all').addEventListener('click', () => {
     pinSheetsEl.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((input) => { input.checked = true; });
   });
@@ -2030,8 +2092,37 @@
 
   document.querySelector('#pin-copy-cancel').addEventListener('click', () => pinCopyDialog.close());
   document.querySelector('#pin-copy-run').addEventListener('click', () => runPinCopyOnly());
+  const pinKeywordsUploadInput = document.querySelector('#pin-keywords-upload-file');
+  document.querySelector('#pin-keywords-upload-trigger').addEventListener('click', () => pinKeywordsUploadInput.click());
+  pinKeywordsUploadInput.addEventListener('change', async () => {
+    const file = pinKeywordsUploadInput.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') {
+      logEl.textContent = 'Нужен обычный TXT-файл с ключевыми фразами.';
+      pinKeywordsUploadInput.value = '';
+      return;
+    }
+    const raw = await file.text();
+    const phrases = [...new Set(raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean))];
+    if (!phrases.length) {
+      logEl.textContent = 'В выбранном файле нет ключевых фраз.';
+      pinKeywordsUploadInput.value = '';
+      return;
+    }
+    const keywordsField = document.querySelector('#pin-keywords');
+    const existing = keywordsField.value.split(',').map((item) => item.trim()).filter(Boolean);
+    const merged = [...existing, ...phrases];
+    keywordsField.value = [...new Set(merged.map((item) => item.toLowerCase()))].join(', ');
+    document.querySelector('#pin-keywords-upload-name').textContent = `Загружен: ${file.name} · ${phrases.length} фраз`;
+  });
   document.querySelector('#pin-keywords-cancel').addEventListener('click', () => pinKeywordsDialog.close());
   document.querySelector('#pin-keywords-run').addEventListener('click', () => runPinKeywordsFile());
+  document.querySelector('#pin-keywords-file').addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    document.querySelector('#pin-keywords-file-name').textContent = file
+      ? `Выбран файл: ${file.name} (${Math.max(1, Math.ceil(file.size / 1024))} КБ)`
+      : 'Файл не выбран. Одна ключевая фраза на строку.';
+  });
   document.querySelectorAll('input[name="pin-copy-mode"]').forEach((input) => {
     input.addEventListener('change', () => paintPinCopyList());
   });
