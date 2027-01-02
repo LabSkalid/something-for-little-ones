@@ -191,21 +191,33 @@ export function seasonSpotlightThemeIds(season: SeasonWindow): string[] {
   return ids.slice(0, seasonSpotlightThemeTarget);
 }
 
-/** Sort seasonal theme entries: in-window ids first (spotlight order), then the rest by `order`. */
-export function compareSeasonalThemeOrder(
-  aId: string,
-  aOrder: number,
-  bId: string,
-  bOrder: number,
+type HolidayThemeSortable = { id: string; data: { order: number } };
+
+/**
+ * Holiday grid on the homepage: calendar `order` (fall → … → spring), optionally rotated
+ * so the current season’s earliest entry is first, then the rest of the year in sequence.
+ */
+export function sortHolidayThemesForHomepage<T extends HolidayThemeSortable>(
+  holidays: T[],
   season: SeasonWindow | null,
-): number {
-  const spotlight = season ? seasonSpotlightThemeIds(season) : [];
-  const ai = spotlight.indexOf(aId);
-  const bi = spotlight.indexOf(bId);
-  const aIn = ai >= 0 ? ai : spotlight.length + aOrder;
-  const bIn = bi >= 0 ? bi : spotlight.length + bOrder;
-  if (aIn !== bIn) return aIn - bIn;
-  return aOrder - bOrder;
+): T[] {
+  const byCalendar = [...holidays].sort(
+    (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
+  );
+  if (!season?.themeIds.length) return byCalendar;
+
+  const inSeason = new Set(season.themeIds);
+  let anchorOrder = Number.POSITIVE_INFINITY;
+  for (const theme of byCalendar) {
+    if (inSeason.has(theme.id)) anchorOrder = Math.min(anchorOrder, theme.data.order);
+  }
+  if (!Number.isFinite(anchorOrder)) return byCalendar;
+
+  const start = byCalendar.findIndex(
+    (theme) => inSeason.has(theme.id) && theme.data.order === anchorOrder,
+  );
+  if (start <= 0) return byCalendar;
+  return [...byCalendar.slice(start), ...byCalendar.slice(0, start)];
 }
 
 const homepageGuideTarget = 3;

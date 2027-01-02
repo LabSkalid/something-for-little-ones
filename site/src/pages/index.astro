@@ -9,10 +9,10 @@ import { pinPath, sheetAssets, themePath } from '../lib/paths';
 import { publisherRef, websiteId } from '../lib/schema';
 import { seasonalCollectionEyebrow } from '../lib/seasonal-label';
 import {
-  compareSeasonalThemeOrder,
   getCurrentSeason,
   pickHomepageGuideIds,
   seasonSpotlightThemeIds,
+  sortHolidayThemesForHomepage,
 } from '../lib/seasons';
 
 const themes = (await getCollection('themes')).sort((a, b) => a.data.order - b.data.order);
@@ -85,13 +85,8 @@ const shortThemeTitle = (title: string) => title.replace(/ Coloring Pages$/i, ''
 
 const season = getCurrentSeason();
 
-// Holiday grid: in-season holidays first, the rest in their normal order.
-const holidayTiles = holidays
-  .slice()
-  .sort((a, b) =>
-    compareSeasonalThemeOrder(a.id, a.data.order, b.id, b.data.order, season),
-  )
-  .map((theme) => ({
+// Holiday grid: calendar order, rotated to start at the current season (see sortHolidayThemesForHomepage).
+const holidayTiles = sortHolidayThemesForHomepage(holidays, season).map((theme) => ({
     theme,
     title: holidayNames[theme.id] ?? shortThemeTitle(theme.data.title),
   }));
