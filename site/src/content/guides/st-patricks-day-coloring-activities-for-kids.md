@@ -3,6 +3,8 @@ title: "St. Patrick's Day Coloring Activities for Kids at Home and in the Classr
 description: "Fun ways to use free printable St. Patrick's Day coloring pages: a leprechaun trap, a gold coin hunt, a classroom parade, and pages for ages 2 to 8."
 blurb: "A leprechaun trap, a gold coin hunt, a parade, and pages for ages 2 to 8."
 order: 13
+seasons:
+  - spring
 pubDate: 2026-12-28
 updatedDate: 2026-12-28
 ---

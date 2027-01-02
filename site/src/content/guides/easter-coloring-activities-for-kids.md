@@ -3,6 +3,8 @@ title: "Easter Coloring Activities for Kids at Home and in the Classroom"
 description: "Easy ways to use free printable Easter coloring pages: egg hunts, baking, decorating eggs, place cards, and pages for every age from 2 to 8."
 blurb: "Egg hunts, decorating eggs, baking, place cards, and pages for ages 2 to 8."
 order: 14
+seasons:
+  - spring
 pubDate: 2026-12-28
 updatedDate: 2026-12-28
 ---

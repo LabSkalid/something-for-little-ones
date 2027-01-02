@@ -3,6 +3,8 @@ title: "Religious Easter Coloring Pages for Home and Sunday School"
 description: "Ways to use printable religious Easter coloring pages at home and in Sunday school: Holy Week, story time, memory work, class displays, and mixed ages."
 blurb: "Holy Week, the empty tomb, story time, and take-home sheets for ages 2 to 8."
 order: 15
+seasons:
+  - spring
 pubDate: 2026-12-28
 updatedDate: 2026-12-28
 ---

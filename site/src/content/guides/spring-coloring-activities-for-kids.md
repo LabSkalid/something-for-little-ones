@@ -3,6 +3,8 @@ title: "Spring Coloring Activities for Kids: Rainy Days, Gardens, and Seeds"
 description: "Easy ways to use free printable spring coloring pages: rainy day ideas, planting seeds, kite days, picnics, and pages for every age from 3 to 8."
 blurb: "Rainy days, planting seeds, kites, picnics, and gardens, for ages 3 to 8."
 order: 12
+seasons:
+  - spring
 pubDate: 2026-12-28
 updatedDate: 2026-12-28
 ---
