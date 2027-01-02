@@ -71,7 +71,7 @@ Paste the printed `cron:` entries into the workflow file.
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID` (from the Workers & Pages overview URL or `wrangler whoami`)
 3. Optional variable `CLOUDFLARE_PAGES_PROJECT` if the Pages project name is not `something-for-little-ones`.
-4. Copy AdSense-related **secrets** from your Cloudflare Pages build env into GitHub (names in `site/.env.example`) so `ads.txt` and ad slots match manual deploys.
+4. Optional: if Cloudflare Pages build env sets analytics vars (e.g. `PUBLIC_GA_ID`, `PUBLIC_CF_BEACON`), add the same names under GitHub Actions secrets so scheduled builds match production. AdSense vars are only needed when ads are enabled.
 5. Push the workflow file to `main`. Confirm under **Actions** that “Site seasonal deploy” succeeds.
 
 If the site is already deployed only via Cloudflare’s Git integration and you prefer not to use an API token, you can instead trigger that integration with an empty commit on a schedule — the workflow above is the supported path for a direct `pages deploy`.

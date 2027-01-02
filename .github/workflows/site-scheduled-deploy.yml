@@ -9,8 +9,8 @@
 # Optional repository variable (Settings → Secrets and variables → Actions → Variables):
 #   CLOUDFLARE_PAGES_PROJECT — Pages project name (default: something-for-little-ones)
 #
-# Optional secrets (same names as site/.env.example) so production ads.txt / AdSense match Cloudflare build:
-#   PUBLIC_ADSENSE_CLIENT, PUBLIC_ADSENSE_PUB, PUBLIC_ADSENSE_SLOT_TOP, …
+# Optional secrets — only if you set them on Cloudflare Pages today (analytics, etc.; see site/.env.example):
+#   PUBLIC_GA_ID, PUBLIC_CF_BEACON, PUBLIC_PINTEREST_TAG, …
 
 name: Site seasonal deploy
 
