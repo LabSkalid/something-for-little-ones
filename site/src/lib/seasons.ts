@@ -2,15 +2,17 @@
 
 export type MonthDay = { month: number; day: number };
 
+/** Calendar window ids; use in guide frontmatter `seasons:` for the homepage block. */
+export const seasonWindowIds = ['spring', 'summer', 'fall', 'winter', 'late-winter'] as const;
+export type SeasonWindowId = (typeof seasonWindowIds)[number];
+
 export type SeasonWindow = {
-  id: string;
+  id: SeasonWindowId;
   /** Short heading, e.g. "This fall" */
   label: string;
   blurb: string;
   /** Theme collection ids to feature, in display order */
   themeIds: string[];
-  /** Guide ids (`src/content/guides/`) to surface on the homepage, in display order */
-  guideIds: string[];
   /** Inclusive start (1-based month) */
   start: MonthDay;
   /** Inclusive end; may wrap past New Year when end is before start in calendar order */
@@ -41,7 +43,6 @@ export const seasonWindows: SeasonWindow[] = [
       'garden-coloring-pages',
       'st-patricks-day-coloring-pages',
     ],
-    guideIds: [],
     start: { month: 3, day: 1 },
     end: { month: 5, day: 15 },
   },
@@ -50,7 +51,6 @@ export const seasonWindows: SeasonWindow[] = [
     label: 'This summer',
     blurb: 'Ocean and warm-weather scenes for long afternoons. A summer set can join this strip later.',
     themeIds: ['ocean-scene-coloring-pages'],
-    guideIds: [],
     start: { month: 6, day: 1 },
     end: { month: 8, day: 20 },
   },
@@ -63,7 +63,6 @@ export const seasonWindows: SeasonWindow[] = [
       'halloween-coloring-pages',
       'thanksgiving-coloring-pages',
     ],
-    guideIds: ['thanksgiving-activities-for-kids'],
     start: { month: 9, day: 1 },
     end: { month: 11, day: 23 },
   },
@@ -76,12 +75,6 @@ export const seasonWindows: SeasonWindow[] = [
       'christmas-coloring-pages',
       'christian-christmas-coloring-pages',
     ],
-    guideIds: [
-      'christmas-countdown-with-coloring-pages',
-      'christmas-coloring-activities-for-kids-at-home',
-      'christian-christmas-coloring-pages-for-home-and-sunday-school',
-      'winter-break-and-snow-day-activities-with-coloring-pages',
-    ],
     start: { month: 11, day: 24 },
     end: { month: 12, day: 31 },
   },
@@ -93,11 +86,6 @@ export const seasonWindows: SeasonWindow[] = [
       'winter-coloring-pages',
       'lunar-new-year-coloring-pages',
       'valentines-day-coloring-pages',
-    ],
-    guideIds: [
-      'lunar-new-year-activities-for-kids-with-coloring-pages',
-      'valentines-day-coloring-activities-for-kids',
-      'winter-break-and-snow-day-activities-with-coloring-pages',
     ],
     start: { month: 1, day: 1 },
     end: { month: 2, day: 16 },
@@ -222,10 +210,25 @@ export function sortHolidayThemesForHomepage<T extends HolidayThemeSortable>(
 
 const homepageGuideTarget = 3;
 
-/** Guides for the homepage block: seasonal first; evergreen lead when the list is short. */
-export function pickHomepageGuideIds(season: SeasonWindow | null): string[] {
-  const seasonal = season?.guideIds ?? [];
+type GuideForHomepage = {
+  id: string;
+  data: { order: number; seasons?: SeasonWindowId[] };
+};
+
+/** Guides for the homepage: matches active `seasons.ts` window + each guide’s `seasons` frontmatter. */
+export function pickHomepageGuideIds(
+  season: SeasonWindow | null,
+  guides: GuideForHomepage[],
+): string[] {
+  if (!season) return [];
+
+  const seasonal = guides
+    .filter((guide) => guide.data.seasons?.includes(season.id))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map((guide) => guide.id);
+
   if (seasonal.length >= homepageGuideTarget) return seasonal.slice(0, homepageGuideTarget);
+
   const lead = seasonGuideEvergreenLead;
   const ids = seasonal.includes(lead) ? seasonal : [lead, ...seasonal];
   return ids.slice(0, homepageGuideTarget);

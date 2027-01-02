@@ -27,8 +27,9 @@ Each entry in `seasonWindows` needs:
 | `label` | Section heading (`This fall`, `This winter`) |
 | `blurb` | One short line under the heading |
 | `themeIds` | Theme folder ids from `src/content/themes/` (e.g. `halloween-coloring-pages`) |
-| `guideIds` | Guide ids from `src/content/guides/` for the homepage “For parents and teachers” block |
 | `start` / `end` | Inclusive `{ month, day }` (1-based month). May wrap the year (Dec → Jan) |
+
+Guides on the homepage: add `seasons:` in each guide’s frontmatter (`spring`, `summer`, `fall`, `winter`, `late-winter`). Up to three matches per active calendar window, sorted by `order`.
 
 Windows are checked **in array order**; the first match with a **non-empty** `themeIds` list wins. If `themeIds` is `[]`, that season is reserved but **hidden** until you add real theme ids.
 

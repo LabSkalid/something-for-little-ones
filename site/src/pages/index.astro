@@ -99,7 +99,7 @@ const seasonThemes = season
   : [];
 
 const guidesById = new Map(allGuides.map((guide) => [guide.id, guide]));
-const guides = pickHomepageGuideIds(season).flatMap((id) => {
+const guides = pickHomepageGuideIds(season, allGuides).flatMap((id) => {
   const guide = guidesById.get(id);
   return guide ? [guide] : [];
 });

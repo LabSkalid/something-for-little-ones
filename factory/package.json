@@ -9,6 +9,7 @@
     "redraw": "tsx src/cli.ts redraw",
     "kdp": "tsx src/cli.ts kdp",
     "studio": "tsx src/studio.ts",
+    "sheet-resend": "tsx scripts/resend-make-queue.ts",
     "migrate-theme-bodies": "tsx src/migrate-theme-bodies.ts",
     "cards": "tsx src/cli.ts cards",
     "color-videos": "tsx src/cli.ts color-videos"

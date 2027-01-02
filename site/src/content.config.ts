@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { seasonWindowIds } from './lib/seasons';
 
 const themes = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/themes' }),
@@ -69,6 +70,8 @@ const guides = defineCollection({
     description: z.string(),
     blurb: z.string(),
     order: z.number(),
+    /** When this guide may appear in the homepage block (same ids as `seasonWindows` in seasons.ts). */
+    seasons: z.array(z.enum(seasonWindowIds)).default([]),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date(),
   }),

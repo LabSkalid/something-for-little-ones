@@ -178,6 +178,8 @@ rclone copy "D:\KIDS\site\public\print\animal-coloring-pages" r2:sfl-files/print
 
 Каждая новая строка: имя файла, `board`, `board_id`, `image_url` (JPEG на CDN), title, description, link, status `ready`. Make читает таблицу и постит. Дубли по уже известным файлам отсекает вебхук (`added` / `skipped` в логе).
 
+Код веб-приложения Google: `factory\scripts\sheet-webhook.gs` (вкладки `make-queue` и `ads-queue`). Обычные пины шлют `sheet: "make-queue"`; реклама — `ads-queue`. **Сохранить код в редакторе недостаточно:** Deploy → Manage deployments → карандаш → Version **New version** → Deploy. Проверка: открыть `SHEET_WEBHOOK_URL` в браузере — JSON `{"ok":true,"sheets":["make-queue","ads-queue"]}`, не HTML с ошибкой. Если шаги 1–3 уже прошли, а шаг 4 упал: `npm run sheet-resend`.
+
 ---
 
 ## Что стоит денег (OpenRouter)

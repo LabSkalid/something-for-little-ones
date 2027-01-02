@@ -3,6 +3,8 @@ title: "Valentine's Day Coloring Activities for Kids at Home and in the Classroo
 description: "Easy ways to use free printable Valentine's Day coloring pages: cards for family, classroom exchanges, a pretend post office, and activities for ages 2 to 8."
 blurb: "Cards for family, a classroom exchange, a pretend post office, and a party table."
 order: 11
+seasons:
+  - late-winter
 pubDate: 2026-12-24
 updatedDate: 2026-12-24
 ---

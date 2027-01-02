@@ -3,6 +3,8 @@ title: "Thanksgiving Coloring Activities for Kids at Home"
 description: "Easy ways to use free printable Thanksgiving coloring pages at home: for the kids' table, the hour before dinner, thankful cards, and mixed ages."
 blurb: "Kids' table, the hour before dinner, thankful cards, and mixed ages."
 order: 2
+seasons:
+  - fall
 pubDate: 2026-10-24
 updatedDate: 2026-10-24
 ---

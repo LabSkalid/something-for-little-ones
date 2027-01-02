@@ -99,6 +99,34 @@
       "boardId": "1086000966335824175",
       "tier": 2,
       "weight": 1
+    },
+    {
+      "key": "easter",
+      "board": "easter",
+      "boardId": "1086000966335841599",
+      "tier": 2,
+      "weight": 1
+    },
+    {
+      "key": "religious-easter",
+      "board": "religious-easter",
+      "boardId": "1086000966335841601",
+      "tier": 2,
+      "weight": 1
+    },
+    {
+      "key": "st-patricks-day",
+      "board": "st-patricks-day",
+      "boardId": "1086000966335841597",
+      "tier": 2,
+      "weight": 1
+    },
+    {
+      "key": "spring",
+      "board": "spring",
+      "boardId": "1086000966335841595",
+      "tier": 2,
+      "weight": 1
     }
   ]
 }

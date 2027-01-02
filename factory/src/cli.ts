@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { buildAssets, buildPins, writePinCopyOnly } from './build-assets.ts';
+import {
+  buildAssets,
+  buildPins,
+  rebuildBadgeSinglesAsPlain,
+  rebuildBadgeSinglesFromOverlay,
+  rebuildPlainSingles,
+  writePinCopyOnly,
+} from './build-assets.ts';
 import { buildKdpBook } from './kdp-book.ts';
 import { buildDownloadPdfFromKdp } from './kdp-download-from-pdf.ts';
 import { layoutCardSheets } from './card-sheets.ts';
@@ -39,6 +46,12 @@ const help = `Фабрика раскрасок.
       npm run pins -- halloween-coloring-pages --copy-only --keywords="fall coloring pages"
       Перезаписать уже написанные тексты:
       npm run pins -- halloween-coloring-pages --copy-only --overwrite
+      Перерисовать -badge.png в обычный макет (без плашки рубрики), те же имена — для R2/таблицы:
+      npm run pins -- religious-easter-coloring-pages --rebuild-badge-as-plain
+      Убрать заголовок рубрики на обычных одиночных (имя без -badge), те же файлы для R2:
+      npm run pins -- religious-easter-coloring-pages --rebuild-plain-no-heading
+      Вернуть -badge.png с заводской плашкой (после ошибочного --rebuild-badge-as-plain):
+      npm run pins -- religious-easter-coloring-pages --rebuild-badge-overlay
       Цвет плашки бандла:
       npm run pins -- christmas-coloring-pages --accent=#1d7ad6
       Одиночные с бейджем (не трогает обычные …-slug.png):
@@ -108,6 +121,38 @@ async function main() {
   }
   if (command === 'pins') {
     const theme = rest.find((arg) => !arg.startsWith('--'));
+    if (
+      rest.includes('--rebuild-badge-as-plain') ||
+      rest.includes('--rebuild-plain-no-heading') ||
+      rest.includes('--rebuild-badge-overlay')
+    ) {
+      if (!theme) {
+        console.error(
+          'Укажите тему, например: npm run pins -- religious-easter-coloring-pages --rebuild-plain-no-heading',
+        );
+        process.exit(1);
+      }
+      const slugsArg = rest.find((arg) => arg.startsWith('--slugs='))?.slice('--slugs='.length);
+      const slugs = slugsArg
+        ? slugsArg
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean)
+        : undefined;
+      const plainOpts = {
+        slugs,
+        showThemeHeading: rest.includes('--with-theme-heading'),
+      };
+      if (rest.includes('--rebuild-badge-overlay')) {
+        const badgeArg = rest.find((arg) => arg.startsWith('--badge='))?.slice('--badge='.length);
+        await rebuildBadgeSinglesFromOverlay(theme, { slugs, badgeId: badgeArg || 'default' });
+      } else if (rest.includes('--rebuild-plain-no-heading')) {
+        await rebuildPlainSingles(theme, plainOpts);
+      } else {
+        await rebuildBadgeSinglesAsPlain(theme, plainOpts);
+      }
+      return;
+    }
     const modeArg = rest.find((arg) => arg.startsWith('--mode='))?.slice('--mode='.length);
     const keywords = rest.find((arg) => arg.startsWith('--keywords='))?.slice('--keywords='.length) ?? '';
     const keywordsFile = rest.find((arg) => arg.startsWith('--keywords-file='))?.slice('--keywords-file='.length);

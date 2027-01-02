@@ -3,6 +3,8 @@ title: "Christian Christmas Coloring Pages for Home and Sunday School"
 description: "Ways to use printable Christian Christmas coloring pages at home and in Sunday school: story time, memory work, class displays, and mixed ages."
 blurb: "Story time, memory work, class displays, and take-home sheets."
 order: 9
+seasons:
+  - winter
 pubDate: 2026-11-17
 updatedDate: 2026-11-17
 ---

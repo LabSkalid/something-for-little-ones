@@ -3,6 +3,8 @@ title: "Christmas Countdown with Coloring Pages: A Simple Daily Plan"
 description: "A simple Christmas countdown with free printable coloring pages: one page a day, a ten-minute setup, and ideas for different ages and fewer days."
 blurb: "One page a day until Christmas, with shorter plans and ideas by age."
 order: 6
+seasons:
+  - winter
 pubDate: 2026-11-17
 updatedDate: 2026-11-17
 ---

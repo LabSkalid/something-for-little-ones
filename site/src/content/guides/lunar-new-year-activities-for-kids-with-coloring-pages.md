@@ -3,6 +3,8 @@ title: "Lunar New Year Activities for Kids with Printable Coloring Pages"
 description: "Easy ways to explore Lunar New Year (Chinese New Year) with kids using free printable coloring pages: lanterns, the zodiac, dragon dances, and family food."
 blurb: "Lanterns, the zodiac, dragon dances, and family food, for ages 2 to 8."
 order: 10
+seasons:
+  - late-winter
 pubDate: 2026-12-24
 updatedDate: 2026-12-24
 ---

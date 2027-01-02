@@ -3,6 +3,8 @@ title: "Christmas Coloring Activities for Kids at Home"
 description: "Easy ways to use free printable Christmas coloring pages at home: cards, gift tags, window decorations, a coloring garland, and activities for mixed ages."
 blurb: "Garlands, cards, gift tags, window decorations, and place mats."
 order: 7
+seasons:
+  - winter
 pubDate: 2026-11-17
 updatedDate: 2026-11-17
 ---

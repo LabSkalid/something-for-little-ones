@@ -3,6 +3,9 @@ title: "Winter Break and Snow Day Activities with Printable Coloring Pages"
 description: "Easy ways to fill winter break, snow days, and sick days with free printable coloring pages: a break box, quiet time ideas, and sets for every age from 2 to 8."
 blurb: "A winter break box, snow day and sick day ideas, and sets for every age."
 order: 8
+seasons:
+  - winter
+  - late-winter
 pubDate: 2026-11-17
 updatedDate: 2026-11-17
 ---

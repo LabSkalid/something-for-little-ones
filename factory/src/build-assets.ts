@@ -1256,7 +1256,10 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
 
     const title = data.title;
     const heading = String(options.heading ?? '').trim() || title;
-    const singleHeading = String(options.singleHeading ?? '').trim() || title;
+    const singleHeading =
+      options.singleHeading === ''
+        ? ''
+        : String(options.singleHeading ?? '').trim() || title;
     const override = String(options.accent ?? '').trim();
     const accent = /^#[0-9a-fA-F]{6}$/.test(override) ? override : data.accent || '#1d7ad6';
     // By default, the heading above a single pin uses the same theme accent
@@ -1577,6 +1580,140 @@ export async function buildPins(themeOrOptions?: string | PinBuildOptions) {
       (skipped.length ? `; skipped: ${skipped.join(', ')}` : ''),
   );
   console.log(`manifest: ${path.join(pinRoot, 'pins.csv')}`);
+}
+
+/**
+ * Overwrite *-badge.png/jpeg in place with plain pin layout (no badge overlay).
+ * Use when Pinterest rows already use -badge filenames but the top rubric tag should go.
+ * Does not touch pins.csv copy.
+ */
+export async function rebuildBadgeSinglesAsPlain(
+  themeId: string,
+  options: { slugs?: string[]; showThemeHeading?: boolean } = {},
+) {
+  if (!themeId.endsWith('-coloring-pages')) {
+    throw new Error('Укажите тему целиком, например religious-easter-coloring-pages');
+  }
+  const site = readSite();
+  const themePath = path.join(themeContentRoot, `${themeId}.md`);
+  const data = readFrontmatter(await fs.readFile(themePath, 'utf8')) as ThemeData;
+  const accent = /^#[0-9a-fA-F]{6}$/.test(String(data.accent ?? '').trim())
+    ? String(data.accent).trim()
+    : '#1d7ad6';
+  const heading = options.showThemeHeading ? String(data.title ?? '').trim() : '';
+  const selected = new Set((options.slugs ?? []).filter(Boolean));
+
+  const sheetDir = path.join(sheetContentRoot, themeId);
+  const sheetFiles = (await fs.readdir(sheetDir)).filter((name) => name.endsWith('.md'));
+  let rebuilt = 0;
+  for (const sheetFile of sheetFiles) {
+    const sheet = readFrontmatter(await fs.readFile(path.join(sheetDir, sheetFile), 'utf8')) as SheetData;
+    const slug = String(sheet.slug ?? '');
+    if (!slug) continue;
+    if (selected.size && !selected.has(slug)) continue;
+    const filename = `${themeId}-${slug}${badgePinSuffix('default')}.png`;
+    const pngPath = path.join(printRoot, themeId, `${slug}.png`);
+    try {
+      const image = await drawingOnly(await fs.readFile(pngPath));
+      const png = await renderPin({
+        title: heading,
+        titleColor: accent,
+        accent,
+        brand: site.name,
+        image,
+      });
+      await writePinFiles(filename, png);
+      console.log(`rebuilt ${filename}`);
+      rebuilt += 1;
+    } catch (err) {
+      console.warn(`skip ${themeId}/${slug}: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  console.log(`badge→plain: ${rebuilt} file(s) for ${themeId}. JPG обновлён рядом с PNG.`);
+  return rebuilt;
+}
+
+/** Restore *-badge.png from pin-badge overlay (default factory badge singles). */
+export async function rebuildBadgeSinglesFromOverlay(
+  themeId: string,
+  options: { slugs?: string[]; badgeId?: string } = {},
+) {
+  if (!themeId.endsWith('-coloring-pages')) {
+    throw new Error('Укажите тему целиком, например religious-easter-coloring-pages');
+  }
+  const badgeId = (options.badgeId || 'default').trim() || 'default';
+  const overlayFile = badgeOverlayPath(badgeId);
+  const selected = new Set((options.slugs ?? []).filter(Boolean));
+
+  const sheetDir = path.join(sheetContentRoot, themeId);
+  const sheetFiles = (await fs.readdir(sheetDir)).filter((name) => name.endsWith('.md'));
+  let rebuilt = 0;
+  for (const sheetFile of sheetFiles) {
+    const sheet = readFrontmatter(await fs.readFile(path.join(sheetDir, sheetFile), 'utf8')) as SheetData;
+    const slug = String(sheet.slug ?? '');
+    if (!slug) continue;
+    if (selected.size && !selected.has(slug)) continue;
+    const filename = `${themeId}-${slug}${badgePinSuffix(badgeId)}.png`;
+    const pngPath = path.join(printRoot, themeId, `${slug}.png`);
+    try {
+      const image = await drawingOnly(await fs.readFile(pngPath));
+      const png = await renderBadgePin(image, overlayFile);
+      await writePinFiles(filename, png);
+      console.log(`rebuilt ${filename}`);
+      rebuilt += 1;
+    } catch (err) {
+      console.warn(`skip ${themeId}/${slug}: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  console.log(`badge overlay: ${rebuilt} file(s) for ${themeId} (плашка ${badgeId}). JPG обновлён.`);
+  return rebuilt;
+}
+
+/** Overwrite plain single pins (no -badge suffix) with renderPin, optional empty theme heading. */
+export async function rebuildPlainSingles(
+  themeId: string,
+  options: { slugs?: string[]; showThemeHeading?: boolean } = {},
+) {
+  if (!themeId.endsWith('-coloring-pages')) {
+    throw new Error('Укажите тему целиком, например religious-easter-coloring-pages');
+  }
+  const site = readSite();
+  const themePath = path.join(themeContentRoot, `${themeId}.md`);
+  const data = readFrontmatter(await fs.readFile(themePath, 'utf8')) as ThemeData;
+  const accent = /^#[0-9a-fA-F]{6}$/.test(String(data.accent ?? '').trim())
+    ? String(data.accent).trim()
+    : '#1d7ad6';
+  const heading = options.showThemeHeading ? String(data.title ?? '').trim() : '';
+  const selected = new Set((options.slugs ?? []).filter(Boolean));
+
+  const sheetDir = path.join(sheetContentRoot, themeId);
+  const sheetFiles = (await fs.readdir(sheetDir)).filter((name) => name.endsWith('.md'));
+  let rebuilt = 0;
+  for (const sheetFile of sheetFiles) {
+    const sheet = readFrontmatter(await fs.readFile(path.join(sheetDir, sheetFile), 'utf8')) as SheetData;
+    const slug = String(sheet.slug ?? '');
+    if (!slug) continue;
+    if (selected.size && !selected.has(slug)) continue;
+    const filename = `${themeId}-${slug}.png`;
+    const pngPath = path.join(printRoot, themeId, `${slug}.png`);
+    try {
+      const image = await drawingOnly(await fs.readFile(pngPath));
+      const png = await renderPin({
+        title: heading,
+        titleColor: accent,
+        accent,
+        brand: site.name,
+        image,
+      });
+      await writePinFiles(filename, png);
+      console.log(`rebuilt ${filename}`);
+      rebuilt += 1;
+    } catch (err) {
+      console.warn(`skip ${themeId}/${slug}: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  console.log(`plain singles: ${rebuilt} file(s) for ${themeId}. JPG обновлён рядом с PNG.`);
+  return rebuilt;
 }
 
 export async function buildAssets() {
